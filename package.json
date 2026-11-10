@@ -163,6 +163,11 @@
         "command": "sqliteTableViewer.removeLicense",
         "title": "Remove Zovo Pro from this editor",
         "category": "Zovo Pro"
+      },
+      {
+        "command": "sqliteTableViewer.payByCard",
+        "title": "Pay for Zovo Pro by card (USD 19)",
+        "category": "Zovo Pro"
       }
     ],
     "menus": {
@@ -218,6 +223,10 @@
         },
         {
           "command": "sqliteTableViewer.removeLicense",
+          "when": "sqliteTableViewer.proEnabled && sqliteTableViewer.proVisible"
+        },
+        {
+          "command": "sqliteTableViewer.payByCard",
           "when": "sqliteTableViewer.proEnabled && sqliteTableViewer.proVisible"
         }
       ]
