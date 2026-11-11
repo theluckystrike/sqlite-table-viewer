@@ -125,10 +125,10 @@ test('showProFeatures=false hides the Pro UI unless licensed; the change applies
 });
 
 test('package.json: Pro commands and license commands follow proVisible; settings; name, id and engine kept', () => {
-  assert.equal(pkg.version, '0.4.1');
+  assert.equal(pkg.version, '0.4.3');
   assert.equal(pkg.name, 'sqlite-table-viewer');
   assert.equal(pkg.publisher, 'zovo');
-  assert.equal(pkg.displayName, 'SQLite Editor & Viewer, SQLite3 Database Browser (Edit Cells, CSV Import)');
+  assert.equal(pkg.displayName, 'SQLite Viewer & Editor, SQLite3 Database Browser'); // RANK14 rename, live in 0.4.2
   assert.equal(pkg.engines.vscode, '^1.90.0');
   const cmds = pkg.contributes.commands.map(c => c.command);
   const pal = pkg.contributes.menus.commandPalette;

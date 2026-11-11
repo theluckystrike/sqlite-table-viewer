@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.3 (2026-11-11)
+
+- Zovo Pro links ("Zovo Pro, USD 19" and "Get Zovo Pro") now open one short list: Pay by card (USD 19, no account) first, then GitHub Sponsors, PayPal and Enter a key. Nothing about Pro shows when a file opens.
+- The rating question waits for a better moment: the 2nd file that opens at least 30 minutes after the first, and never in a window's first 2 minutes. At most 2 asks in all; `sqliteTableViewer.askForRating` turns it off.
+- README: the first screen shows what the extension does, a screenshot, and what Zovo Pro adds.
+
 ## 0.4.1 (2026-11-10)
 
 - "More free viewers" now starts with the Zovo extensions most related to this one. Picking one opens its Marketplace page, where you choose to install it.
