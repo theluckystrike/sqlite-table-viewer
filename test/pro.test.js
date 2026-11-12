@@ -189,11 +189,13 @@ test('price text: USD 19 in README, CHANGELOG and the dialog text; never USD 15'
   const files = ['README.md', 'CHANGELOG.md', 'package.json', 'src/pro.js', 'src/proHost.js', 'src/license/index.js', 'src/license/license.js', 'src/license/sponsors.js'];
   for (const f of files) assert.ok(!/USD\s*15\b/.test(fs.readFileSync(path.join(root, f), 'utf8')), f);
   const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
-  // README first screen (ROLLA, wave17): main use, screenshot, what Pro adds, then the price line.
-  const top = readme.split('\n').slice(0, 16).join('\n');
-  assert.match(top, /^Zovo Pro: USD 19 once, for the Pro tools in every Zovo extension\. Pay by card, no account needed\.$/m);
-  assert.match(top, /^Pro adds .*stay free/m);
-  assert.ok(top.indexOf('edit-dark.png') < top.indexOf('Pro adds'), 'screenshot before the Pro line');
+  // README first screen (0.4.5 CYCLE2A, LIST2): main use, the recording, 3 free bullets, then the Zovo Pro line.
+  const top = readme.slice(0, readme.indexOf('## More about it'));
+  assert.ok(top.length > 0, 'first screen ends at More about it');
+  assert.match(top, /^Zovo Pro is USD 19 once and turns on the Pro tools in every Zovo extension on your computer\..*with 3 free tries each\. Pay by card, no account needed/m);
+  assert.strictEqual((top.match(/^- /gm) || []).length, 3, '3 free bullets');
+  assert.ok(top.indexOf('list2-first.gif') < top.indexOf('Zovo Pro is USD 19'), 'recording before the Pro line');
+  assert.ok(top.lastIndexOf('\n- ') < top.indexOf('Zovo Pro is USD 19'), 'free bullets before the Pro line');
   assert.match(readme, /## Free and Zovo Pro/);
   assert.match(fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8'), /## 0\.4\.0[\s\S]*USD 19 once/);
 });

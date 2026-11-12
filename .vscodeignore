@@ -13,3 +13,5 @@ images/**
 !images/orders-dark.png
 node_modules
 src/license/**
+# CYCLE2A: the README first-screen image is served from GitHub, not from the vsix
+images/list2-*

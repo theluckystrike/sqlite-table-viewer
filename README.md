@@ -1,14 +1,20 @@
-# SQLite Viewer & Editor, SQLite3 Database Browser (Edit Cells, CSV Import)
+# SQLite Viewer & Editor, SQLite3 Database Browser
 
-Open a `.db` or `.sqlite` file in VS Code as a table, read-only, then click Enable editing to change cells and rows, run INSERT or UPDATE or import a CSV file, with Undo and a backup on Save.
+Open a .db or .sqlite file in VS Code as a table, then edit cells, run SQL or import a CSV, with Undo.
+
+![store.db open in SQLite Viewer in VS Code. The customers table shows 8,000 rows, a click opens the orders table with 15,000 rows, then the Schema tab.](https://raw.githubusercontent.com/theluckystrike/sqlite-table-viewer/main/images/list2-first.gif)
+
+- Read-only until you click Enable editing. Save makes a backup copy first.
+- SQL, views, indexes and triggers, and a live reload from the -wal file.
+- 1,000,000 CSV rows import in about 2 seconds.
+
+Zovo Pro is USD 19 once and turns on the Pro tools in every Zovo extension on your computer. Here it adds database compare with a sync script, ER diagrams and export of every table at once, with 3 free tries each. Pay by card, no account needed ([what is free and what is Pro](#free-and-zovo-pro)).
+
+## More about it
 
 <a href="https://raw.githubusercontent.com/theluckystrike/sqlite-table-viewer/main/images/edit-dark.png"><img src="https://raw.githubusercontent.com/theluckystrike/sqlite-table-viewer/main/images/edit-dark.png" alt="VS Code with chinook.db open on the Track table in editing mode. Three staged changes are listed as UPDATE statements above the grid, with Undo, Show SQL and Save buttons in the edit bar." width="100%"></a>
 
 *A real VS Code window with the Chinook sample database. Three cells were changed; nothing is on disk until Save.*
-
-Pro adds database compare with a sync script, ER diagrams and export of every table at once, with 3 free tries each. Opening, viewing, editing, Save and CSV import stay free, with no license banner.
-
-Zovo Pro: USD 19 once, for the Pro tools in every Zovo extension. Pay by card, no account needed.
 
 <a href="https://marketplace.visualstudio.com/items?itemName=zovo.sqlite-table-viewer"><img src="https://img.shields.io/visual-studio-marketplace/i/zovo.sqlite-table-viewer?label=VS%20Code%20installs" alt="VS Code installs"></a>
 <a href="https://marketplace.visualstudio.com/items?itemName=zovo.sqlite-table-viewer"><img src="https://img.shields.io/visual-studio-marketplace/v/zovo.sqlite-table-viewer?label=version" alt="Version"></a>

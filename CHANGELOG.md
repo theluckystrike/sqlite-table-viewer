@@ -4,6 +4,7 @@
 
 - "Pro tools" in the status bar while a database is open in the viewer and its tab is the active one. A click opens a short list of the Pro tools with their free tries left ("3 free tries", "2 tries left"), then "Get Zovo Pro". Nothing opens by itself. The item is not there on other tabs, when Zovo Pro is on, when "Show Pro Features" is off, or after × on the Pro tools row. Right-click the status bar to hide it for good.
 - The same list is in the "..." menu at the top right of the viewer, as "Zovo Pro Tools".
+- The README opens with one line on what it does, a short recording of the extension in VS Code, what is free, and the Zovo Pro line (same price). The old opening text follows under "More about it".
 
 ## 0.4.4 (2026-11-12)
 
