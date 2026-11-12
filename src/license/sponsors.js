@@ -9,9 +9,9 @@
 //   history with the tier of every payment (also past one-time payments), and the viewer's current sponsorship to
 //   theluckystrike (active or past). A second call only for a history longer than 100 events.
 // - Pro for life when the viewer bought the Zovo Pro tier ("$19 one time", ZOVO_TIER_IDS) at any time.
-//   Pro for 30 days when a general monthly sponsorship of USD 10 or more (MONTHLY_TIER_IDS) is active, then one
+//   Pro for 30 days when a general monthly sponsorship tier in MONTHLY_TIER_IDS is active, then one
 //   recheck (silent, never a sign-in prompt) the next time a Pro feature starts.
-// - The notemods.com Obsidian tiers ("$15 one time", "$5 a month", NOTEMODS_TIER_IDS) never count. Amounts and
+// - The notemods.com Obsidian tiers (NOTEMODS_TIER_IDS) never count. Amounts and
 //   totals do not count either: only the tier.
 // - The result is kept in SecretStorage (a copy of the same small record in globalState is the fallback when the
 //   OS keychain is not readable). isPro() reads only that cache: no network.
@@ -30,15 +30,15 @@ const SCOPES = ['read:user'];
 // Zovo Pro: "$19 one time". Bought once, at any time = Pro for life.
 const ZOVO_TIER_IDS = Object.freeze(['ST_kwDOAwq1PM4ACl_G']);
 const ZOVO_TIER_DB_ID = 679878; // the same tier as a number, for the tier_id parameter of the Sponsors page
-// General monthly tiers of USD 10 or more: Pro while the sponsorship is active.
+// General monthly tiers (MONTHLY_TIER_IDS): Pro while the sponsorship is active.
 const MONTHLY_TIER_IDS = Object.freeze([
-  'ST_kwDOAwq1PM4ACcUj', // $10 a month
-  'ST_kwDOAwq1PM4ACcUk', // $25 a month
-  'ST_kwDOAwq1PM4ACcUl', // $100 a month
-  'ST_kwDOAwq1PM4ACiGz', // $750 a month
-  'ST_kwDOAwq1PM4ACiG0', // $1,500 a month
+  'ST_kwDOAwq1PM4ACcUj', // general monthly tier
+  'ST_kwDOAwq1PM4ACcUk', // general monthly tier
+  'ST_kwDOAwq1PM4ACcUl', // general monthly tier
+  'ST_kwDOAwq1PM4ACiGz', // general monthly tier
+  'ST_kwDOAwq1PM4ACiG0', // general monthly tier
 ]);
-// The notemods.com Obsidian plugin tiers ("$15 one time", "$5 a month"). A separate project: they never count here.
+// The notemods.com Obsidian plugin tiers. A separate project: they never count here.
 const NOTEMODS_TIER_IDS = Object.freeze(['ST_kwDOAwq1PM4ACioy', 'ST_kwDOAwq1PM4ACiox']);
 const BUY_URL = `${SPONSORS_URL}/sponsorships?tier_id=${ZOVO_TIER_DB_ID}`;
 const PRICE_TEXT = 'USD 19 once';
@@ -49,7 +49,7 @@ const RETRY_MS = DAY_MS; // after a failed recheck, wait a day before the next s
 const TIMEOUT_MS = 15000;
 const MAX_PAGES = 5; // sponsorship history pages of 100 events; more only when the Zovo tier was not found yet
 const STORE_KEY = 'zovo.pro.sponsors.v2';
-const LEGACY_KEYS = ['zovo.pro.sponsors.v1']; // v1 granted Pro on "USD 10 paid in total": never read, deleted at start
+const LEGACY_KEYS = ['zovo.pro.sponsors.v1']; // v1 granted Pro on an old paid-in-total rule: never read, deleted at start
 const KINDS = new Set(['lifetime', 'monthly']);
 
 const POLICY = Object.freeze({ sponsorable: SPONSORABLE, lifetimeTierIds: ZOVO_TIER_IDS, monthlyTierIds: MONTHLY_TIER_IDS, excludedTierIds: NOTEMODS_TIER_IDS });
@@ -69,7 +69,7 @@ const QUERY_CURRENT = `query($login:String!){ viewer { login } ${CURRENT} }`;
 const MESSAGES = {
   ok: 'Zovo Pro is on. Thank you.',
   'not-sponsor': `This GitHub account has not bought Zovo Pro yet. Zovo Pro is ${PRICE_TEXT} on GitHub Sponsors (the "$19 one time" tier) and covers every Zovo viewer.`,
-  'other-tier': `This GitHub account sponsors theluckystrike, but not on the Zovo Pro tier. Zovo Pro is the "$19 one time" tier on GitHub Sponsors. A monthly sponsorship of USD 10 or more also works while it runs. The Obsidian plugin tiers do not include Zovo Pro.`,
+  'other-tier': `This GitHub account sponsors theluckystrike, but not on the Zovo Pro tier. Zovo Pro is the "$19 one time" tier on GitHub Sponsors. The Obsidian plugin tiers do not include Zovo Pro.`,
   cancelled: 'GitHub sign-in was cancelled. Nothing changed.',
   'no-session': 'No GitHub sign-in. Nothing changed.',
   network: 'GitHub could not be reached. Nothing changed. Try again when you are online.',
@@ -87,7 +87,7 @@ const lower = (s) => String(s || '').toLowerCase();
  * Decide the entitlement from the GraphQL `data` object. Pure.
  * - lifetime: the viewer bought a Zovo tier (policy.lifetimeTierIds) at any time: in the payment history or as the
  *   current sponsorship tier, and that purchase was not refunded.
- * - monthly: the current sponsorship is active, monthly, on a general tier of USD 10 or more (policy.monthlyTierIds).
+ * - monthly: the current sponsorship is active, monthly, on a general tier in policy.monthlyTierIds.
  * - none: anything else. The notemods tiers (policy.excludedTierIds) never count, whatever the lists say.
  * @returns {{kind:'lifetime'|'monthly'|'none', login:string, tierId:string, sponsored:boolean, historyComplete:boolean}|null}
  *   null when the data does not have the expected shape.
@@ -299,7 +299,7 @@ function createSponsorsRail(opts) {
 
   async function load(initial) {
     if (initial) {
-      // Records from v1 (Pro for any USD 10 paid in total, notemods tiers included) are not honoured: delete them.
+      // Records from v1 (Pro on an old paid-in-total rule, notemods tiers included) are not honoured: delete them.
       for (const k of LEGACY_KEYS) {
         try { if (gstate.get(k) !== undefined) await gstate.update(k, undefined); } catch { /* ignore */ }
         try { if (await secrets.get(k)) await secrets.delete(k); } catch { /* ignore */ }

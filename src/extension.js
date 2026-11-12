@@ -11,6 +11,9 @@ const { registerSupport, commandUris, showLinks } = require('./support');
 const { createEditHost, emptyDatabase } = require('./editHost');
 const { createPro } = require('./pro');
 const { createProTools } = require('./proHost');
+const reach1Host = require('./reach1Host');
+const { TOOLS: REACH1_TOOLS } = require('./reach1Tools');
+let reach = null; // REACH1 Pro tools row and Explorer entries
 
 let pro = { enabled: false, isPro: () => true, require: async () => true, state: () => ({ enabled: false, licensed: true, visible: false }), onDidChange: () => ({ dispose() {} }) };
 let proTools = null;
@@ -62,7 +65,7 @@ class DatabaseEditorProvider {
     const dist = vscode.Uri.joinPath(ctx.extensionUri, 'dist');
     const media = vscode.Uri.joinPath(ctx.extensionUri, 'media');
     // Command links are limited to the two support commands and the settings page (footer "Hide" link).
-    panel.webview.options = { enableScripts: true, localResourceRoots: [dist, media], enableCommandUris: commandUris('sqliteTableViewer') };
+    panel.webview.options = { enableScripts: true, localResourceRoots: [dist, media], enableCommandUris: [...commandUris('sqliteTableViewer'), ...(reach ? reach.commandUris() : [])] };
     const uri = document.uri;
     const name = path.posix.basename(uri.path);
     panel.webview.html = buildHtml({
@@ -71,6 +74,7 @@ class DatabaseEditorProvider {
       styleUri: panel.webview.asWebviewUri(vscode.Uri.joinPath(media, 'webview.css')).toString(),
       title: name,
       showSupportLinks: showLinks(vscode, 'sqliteTableViewer'),
+      reach1: reach ? reach.slot(panel, document.uri) : '',
     });
 
     const opts = settings();
@@ -299,6 +303,9 @@ function activate(context) {
   pro = createPro({ vscode, context });
   proTools = createProTools({ vscode, pro, extensionPath: context.extensionPath });
   proTools.register(context);
+  reach = reach1Host.createReach1({ vscode, context, prefix: 'sqliteTableViewer', tools: REACH1_TOOLS, triesLeft: t => pro.triesLeft(t), isPro: () => pro.has(), enabled: () => vscode.workspace.getConfiguration('sqliteTableViewer').get('showProFeatures', true) !== false });
+  reach.register();
+  context.subscriptions.push(pro.onDidChange(() => reach.refresh()));
   rating = createRatingPrompt({ vscode, context, extensionId: 'zovo.sqlite-table-viewer', section: 'sqliteTableViewer', name: 'SQLite Editor' });
   registerSupport({ vscode, context, prefix: 'sqliteTableViewer', selfId: 'zovo.sqlite-table-viewer' });
   const provider = new DatabaseEditorProvider(context);

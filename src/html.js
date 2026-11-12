@@ -3,6 +3,7 @@
 
 const crypto = require('crypto');
 const { footerHtml, FOOTER_CSS } = require('./support');
+const reach1Host = require('./reach1Host');
 
 /** CSP nonce from a cryptographic source: 32 base64url characters (192 bits). */
 function nonce() {
@@ -23,7 +24,7 @@ function buildHtml(p) {
   const footer = footerHtml('sqliteTableViewer', p.showSupportLinks !== false, '');
   const csp = [
     "default-src 'none'",
-    footer ? `style-src ${p.cspSource} 'nonce-${n}'` : `style-src ${p.cspSource}`,
+    footer || p.reach1 ? `style-src ${p.cspSource} 'nonce-${n}'` : `style-src ${p.cspSource}`,
     `script-src 'nonce-${n}'`,
     `img-src ${p.cspSource} data:`,
     `font-src ${p.cspSource}`,
@@ -36,12 +37,15 @@ function buildHtml(p) {
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="stylesheet" href="${escapeAttr(p.styleUri)}">
 ${footer ? `<style nonce="${n}">${FOOTER_CSS}</style>` : ''}
+${p.reach1 ? reach1Host.style(n) : ''}
 <title>${escapeAttr(p.title)}</title>
 </head>
 <body>
+${p.reach1 || ''}
 <div id="app" data-title="${escapeAttr(p.title)}"></div>
 ${footer}
 <script nonce="${n}" src="${escapeAttr(p.scriptUri)}"></script>
+${p.reach1 ? reach1Host.script(n) : ''}
 </body>
 </html>`;
 }

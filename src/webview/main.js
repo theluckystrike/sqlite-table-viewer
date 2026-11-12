@@ -135,6 +135,9 @@ const statusMid = el('span', 'mid');
 const statusRight = el('span', 'right');
 status.append(statusLeft, statusMid, statusRight);
 app.append(toolbar, banners, main, status);
+// REACH1: the Pro tools row (from the host, outside #app) goes right under the toolbar, inside the app column.
+const reach1Slot = document.querySelector('body > .zovo-reach1-slot');
+if (reach1Slot) toolbar.after(reach1Slot);
 // The host renders the Sponsor and More free viewers line (or leaves it out when the setting hides it).
 const supportLine = document.getElementById('zovo-support');
 if (supportLine) status.append(supportLine);

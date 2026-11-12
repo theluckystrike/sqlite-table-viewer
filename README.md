@@ -88,7 +88,7 @@ Zovo Pro is USD 19 once and unlocks the Pro tools in every Zovo extension. It ad
 
 "Zovo Pro, USD 19" links and "Zovo Pro: Get Zovo Pro" in the Command Palette open one short list: "Pay by card, USD 19, no account" comes first, then GitHub Sponsors, PayPal and "Enter a key". VS Code asks once before it opens the card checkout; choose Open. After you pay, the page shows your license key (it starts with `ZOVO1.`). Paste it with "Zovo Pro: Enter Zovo Pro license key".
 
-Start them from the DB tools button (with a small PRO badge) in the editor, the Command Palette, or a right-click on a database file in the Explorer.
+Start them from the DB tools button (with a small PRO badge) in the editor, the small "Pro tools" row under the toolbar (it shows the free tries left for each tool; × hides it until VS Code restarts), the Command Palette, or a right-click on a database file in the Explorer: "Zovo Pro: Compare SQLite Databases", "Zovo Pro: ER Diagram of the Database" and "Zovo Pro: Export All Tables to Excel or CSV".
 
 | Pro tool | What you get |
 |---|---|
@@ -158,7 +158,7 @@ Zovo extensions have no ads and no tracking. They are made by [theluckystrike](h
 
 ### Need your format supported?
 
-Open a [format request](https://github.com/theluckystrike/sqlite-table-viewer/issues/new?template=format-request.yml) with a sample file, and I reply there whether it can be done. For USD 299 once, through [this GitHub Sponsors tier](https://github.com/sponsors/theluckystrike/sponsorships?tier_id=679995), I add your file format or a missing feature to this extension, with tests, within 7 days.
+Open a [format request](https://github.com/theluckystrike/sqlite-table-viewer/issues/new?template=format-request.yml) with a sample file, and I reply there whether it can be done.
 
 ## More tools by Zovo
 

@@ -210,7 +210,7 @@ test('facade unlock() with no rail id: the "I already paid" quick pick, GitHub S
 });
 
 test('EXEC14 order: panel [Get Zovo Pro, USD 19] [Pay with PayPal] [I already paid]; the paid pick lists Sponsors, key, other rails', async () => {
-  assert.equal(IDX.MODULE_VERSION, '2026-11-11.card2');
+  assert.equal(IDX.MODULE_VERSION, '2026-11-12.reach1');
   const polar = { id: 'polar', label: 'Polar', ready: Promise.resolve(), isPro: () => false, unlock: async () => ({ pro: false, reason: 'cancelled' }) };
   let buttons;
   const f = fakeVscode({ info: (msg, rest) => { if (rest[0] && rest[0].modal) buttons = rest.slice(1); return undefined; } });
@@ -631,7 +631,7 @@ const refOf = (u) => new URL(u).searchParams.get('client_reference_id');
 const WORKER_HINT = 'VS Code will ask to open license.zovo.one, our Stripe checkout. Choose Open.';
 
 test('CARD2 getPro with card_buy_url: one pick, 4 rows in order, title + one hint line; nothing opens until a pick', async () => {
-  assert.equal(IDX.MODULE_VERSION, '2026-11-11.card2');
+  assert.equal(IDX.MODULE_VERSION, '2026-11-12.reach1');
   const f = pickSpy(fakeVscode(), undefined);
   const pro = mk(f, { cardBuyUrl: CARD, commandPrefix: 'hexViewer' });
   await pro.ready;
@@ -682,7 +682,8 @@ test('CARD2 surfaces: footer, panel, palette, support, pill, menu tag the card l
   const cases = [
     ['footer', 'footer'], [{ surface: 'pill' }, 'pill'], [undefined, 'palette'], ['statusbar', 'footer'],
     [{ scheme: 'file', path: '/w/a.xlsx', fsPath: '/w/a.xlsx' }, 'menu'], [[{ scheme: 'file', path: '/w/a.docx' }], 'menu'],
-    ['menu', 'menu'], ['support', 'support'], ['../evil?x=1&y=2', 'palette'], [{ surface: 'x'.repeat(500) }, 'palette'], [42, 'palette'],
+    ['menu', 'menu'], ['support', 'support'], [{ surface: 'toolbar' }, 'toolbar'], [{ surface: 'ctx' }, 'ctx'],
+    ['../evil?x=1&y=2', 'palette'], [{ surface: 'x'.repeat(500) }, 'palette'], [42, 'palette'],
   ];
   const f = pickSpy(fakeVscode(), 'Pay by card, USD 19, no account');
   const pro = mk(f, { cardBuyUrl: CARD, commandPrefix: 'hexViewer' });

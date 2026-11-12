@@ -11,6 +11,7 @@
 // Free forever, as in 0.3.0: opening, viewing, sorting, filtering, the SQL box, editing cells and rows, Save with a
 // backup, CSV import (with column transforms), export of the rows in view, and the table tools (add, rename and drop
 // columns, rename tables, find and replace). The old FEATURES keys below stay free: require() always says yes.
+const { withSurface } = require('./reach1Host');
 //
 // sqliteTableViewer.showProFeatures = false hides the Pro button and commands unless a license is active.
 const { createLicense } = require('./license');
@@ -90,10 +91,10 @@ function createPro({ vscode, context, enabled = PRO_ENABLED, license, tries = FR
       if (!enabled) return true;
       try { await lic.ready; } catch { /* cache unreadable: treated as not Pro */ }
       const t = TOOLS[tool] || { name: tool, detail: '' };
-      if (licensed()) return lic.requirePro(t.name, { detail: t.detail }); // refreshes a monthly sponsorship when it is due; no dialog
+      if (licensed()) return lic.requirePro(t.name, withSurface({ detail: t.detail })); // refreshes a monthly sponsorship when it is due; no dialog
       if (used(tool) < tries) return true;
       // EXEC14: the shared module (buy path v2) adds the price, the other Pro tools, the count and "stays free".
-      return lic.requirePro(t.name, { detail: t.detail, triesUsed: tries });
+      return lic.requirePro(t.name, withSurface({ detail: t.detail, triesUsed: tries })); // REACH1: _toolbar/_ctx on the card link
     },
     /** The tool wrote its files: use one free try (nothing when Pro is unlocked). Returns the tries left. */
     async spend(tool) {

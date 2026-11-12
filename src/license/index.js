@@ -80,7 +80,7 @@ const PRICE = { one: 19, team: 59, seats: 5 };
 // The public issue form where a PayPal buyer sends the transaction id (owner watches it; the key goes by email).
 const KEY_REQUEST_URL = 'https://github.com/theluckystrike/zovo-plugin-factory/issues/new?template=zovo-pro-key.yml';
 const RETURN_MS = 2 * 60 * 60 * 1000;
-const MODULE_VERSION = '2026-11-11.card2';
+const MODULE_VERSION = '2026-11-12.reach1';
 const BRAND = 'Zovo Pro';
 // Zovo VS Code listings with Pro tools (F, XSELL2 gallery read 2026-11-10 05:46). config.js pro_extensions overrides.
 const PRO_EXTENSIONS = 22;
@@ -108,7 +108,7 @@ const PAID_DESC = {
 const NO_KEY_LABEL = 'I paid with PayPal and have no key yet';
 const SUPPORT_PRO_LABEL = 'Zovo Pro: USD 19 once, unlocks the Pro tools in all Zovo extensions';
 // CARD2: the one buy pick (getPro with card_buy_url) and where the click came from.
-const SURFACES = ['footer', 'panel', 'palette', 'support', 'pill', 'menu'];
+const SURFACES = ['footer', 'panel', 'palette', 'support', 'pill', 'menu', 'toolbar', 'ctx'];
 const SURFACE_ALIAS = { statusbar: 'footer', 'status-bar': 'footer', status: 'footer', explorer: 'menu', context: 'menu' };
 const PICK_TITLE = `Zovo Pro: USD ${PRICE.one} once, for the Pro tools in every Zovo extension`;
 const PICK_CARD = `Pay by card, USD ${PRICE.one}, no account`;
@@ -745,6 +745,7 @@ function createLicense(o) {
   // For a Pro action the user started: true when unlocked. Otherwise one modal (user-started, so allowed by the
   // VS Code UX rules) that says what the feature is, with the 4 buttons. Never shown on its own.
   async function requirePro(feature, detail) {
+    const surface = detail && typeof detail === 'object' && detail.surface;
     if (!isPro() && sharedRail) { await sharedRail.reload(false); changed(); }
     if (isPro()) {
       for (const r of rails) if (typeof r.refresh === 'function') r.refresh().catch(() => {}); // due monthly recheck only
@@ -756,7 +757,7 @@ function createLicense(o) {
     const pick = await info(`${feature} is part of ${label}.`, { modal: true, detail: panelDetail(feature, detail) }, ...btns);
     if (!pick) return false;
     if (pick === BUY_LABEL || pick === SPONSORS_BUY_LABEL) { await openPayment(); return false; }
-    if (pick === CARD_LABEL || pick === CARD_BUY_LABEL) { await payByCard('panel'); return false; }
+    if (pick === CARD_LABEL || pick === CARD_BUY_LABEL) { await payByCard(surface ? { surface } : 'panel'); return false; }
     if (pick === ENTER_KEY_LABEL) return !!(await enterKey()).pro && isPro();
     if (pick === PAYPAL_LABEL) return payWithPayPal();
     if (pick === 'Renew page') { await open(renew); return false; }
