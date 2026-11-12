@@ -11,9 +11,17 @@
 //   VS Code restarts (also kept in the webview's sessionStorage).
 // - No row when Pro is on, when the product's "show Pro features" setting is off, after a close, or with no tools.
 // Nothing here runs at activation beyond registering commands: no network, no message, no timer.
+// CYCLE2A (wave18): two more quiet ways in, both only after a click, never a popup, toast or modal:
+// - a status bar item "Pro tools" that shows only while one of this extension's viewers is the active tab
+//   (hidden with Pro on, with the "show Pro features" setting off, and after the row's close button);
+// - "Zovo Pro Tools" in the "..." menu of the viewer's editor title bar (<prefix>.zovoPro.title).
+// Both open one quick pick: each Pro tool with its free tries, then Get Zovo Pro. A card checkout started from
+// there carries <install id>_status or <install id>_title. Free tools stay free; the 3 tries are unchanged.
 const reach1 = require('./license/reach1');
 
-let current = null; // the surface of the tool run in progress: 'ctx' or 'toolbar'
+let current = null; // the surface of the tool run in progress: 'ctx', 'toolbar', 'title' or 'status'
+// Surfaces a click inside the editor can carry (CYCLE2A adds the title bar menu and the status bar item).
+const VIEW_SURFACES = ['toolbar', 'title', 'status'];
 
 /** The surface of the Pro tool run in progress ('ctx', 'toolbar') or null. */
 function currentSurface() { return current; }
@@ -105,13 +113,16 @@ function createReach1({ vscode, context, prefix, tools, triesLeft, isPro, enable
   function slot(panel, uri) {
     if (panel && !views.has(panel)) {
       views.set(panel, uri);
-      if (typeof panel.onDidDispose === 'function') panel.onDidDispose(() => views.delete(panel));
+      if (typeof panel.onDidDispose === 'function') panel.onDidDispose(() => { views.delete(panel); updateEntry(); });
+      if (typeof panel.onDidChangeViewState === 'function') panel.onDidChangeViewState(() => updateEntry());
     } else if (panel) views.set(panel, uri);
+    updateEntry();
     return `<div class="zovo-reach1-slot">${rowHtml(uri)}</div>`;
   }
 
   /** Send the current row (new tries labels, or empty after close or unlock) to every open viewer. */
   function refresh() {
+    updateEntry();
     for (const [panel, uri] of views) {
       try { panel.webview.postMessage({ type: 'zovo-reach1', html: rowHtml(uri) }); } catch (e) { /* disposed */ }
     }
@@ -125,8 +136,8 @@ function createReach1({ vscode, context, prefix, tools, triesLeft, isPro, enable
       surface = 'ctx';
       uri = arg;
       uris = Array.isArray(all) && all.length ? all : [arg];
-    } else if (arg && typeof arg === 'object' && arg.surface === 'toolbar') {
-      surface = 'toolbar';
+    } else if (arg && typeof arg === 'object' && VIEW_SURFACES.includes(arg.surface)) {
+      surface = arg.surface;
       if (typeof arg.uri === 'string') { try { uri = vscode.Uri.parse(arg.uri, true); } catch (e) { uri = undefined; } }
     }
     const target = surface === 'ctx' ? (t.ctx || t.view) : (t.view || t.ctx);
@@ -142,6 +153,97 @@ function createReach1({ vscode, context, prefix, tools, triesLeft, isPro, enable
     }
   }
 
+  // CYCLE2A: status bar item and editor title bar menu (see the header).
+  const titleCommand = `${prefix}.zovoPro.title`;
+  const statusCommand = `${prefix}.zovoPro.status`;
+  const entryKey = `${prefix}.zovoProEntry`;
+  let item = null;
+  let entryShown;
+  let entriesOn = false; // nothing changes before entries() runs (older callers and tests see REACH1 as it was)
+
+  function entryVisible() {
+    if (!list.length) return false;
+    try { return !isPro() && !!enabled(); } catch (e) { return false; }
+  }
+
+  /** The uri of the viewer that is the active tab now, or null. */
+  function activeUri() {
+    for (const [panel, uri] of views) if (panel && panel.active && uri) return uri;
+    return null;
+  }
+
+  function triesOf(t) {
+    try { const n = Number(triesLeft(t.id)); return Number.isFinite(n) ? n : reach1.DEFAULT_TRIES; } catch (e) { return reach1.DEFAULT_TRIES; }
+  }
+
+  function updateEntry() {
+    if (!entriesOn) return;
+    const v = entryVisible();
+    if (v !== entryShown && vscode.commands && vscode.commands.executeCommand) {
+      entryShown = v;
+      Promise.resolve(vscode.commands.executeCommand('setContext', entryKey, v)).catch(() => {});
+    }
+    if (!item) return;
+    try {
+      if (!v || closed || !activeUri()) { if (typeof item.hide === 'function') item.hide(); return; }
+      item.text = '$(tools) Pro tools';
+      item.tooltip = `Zovo Pro tools for this file: ${list.map((t) => `${t.title} (${reach1.triesLabel(triesOf(t))})`).join(', ')}. Click to pick one.`;
+      if (typeof item.show === 'function') item.show();
+    } catch (e) { /* the status bar item is optional: never stop a viewer or the extension because of it */ }
+  }
+
+  /** One quick pick, opened by the user's click: each Pro tool with its tries, then Get Zovo Pro. */
+  async function pickTool(surface, arg) {
+    if (!list.length) return undefined;
+    // From the title bar VS Code passes the editor's resource (a webview panel passes a webview-panel: uri instead).
+    const uri = isUri(arg) && arg.scheme !== 'webview-panel' ? arg : activeUri();
+    const pro = (() => { try { return !!isPro(); } catch (e) { return false; } })();
+    const items = list.map((t) => ({ label: t.title, description: pro ? '' : reach1.triesLabel(triesOf(t)), tool: t }));
+    if (!pro) {
+      const sep = vscode.QuickPickItemKind && vscode.QuickPickItemKind.Separator;
+      if (sep !== undefined) items.push({ label: '', kind: sep });
+      items.push({ label: 'Get Zovo Pro', description: 'USD 19 once, the Pro tools in every Zovo extension', buy: true });
+    }
+    let name = '';
+    try { name = uri ? String(uri.path || uri.fsPath || uri).split('/').pop() : ''; } catch (e) { name = ''; }
+    const picked = await vscode.window.showQuickPick(items, { title: 'Zovo Pro tools', placeHolder: name ? `Pick a tool to run on ${name}` : 'Pick a tool' });
+    if (!picked) return undefined;
+    if (picked.buy) return vscode.commands.executeCommand(`${prefix}.getPro`, { surface });
+    return run(picked.tool, uri ? { surface, uri: String(uri) } : { surface });
+  }
+
+  /** Call once after register(): the status bar item and the title bar command. */
+  function entries() {
+    try { return entriesUnsafe(); } catch (e) { return []; } // optional: activation goes on without them
+  }
+
+  function entriesUnsafe() {
+    entriesOn = true;
+    const subs = [
+      vscode.commands.registerCommand(titleCommand, (arg) => pickTool('title', arg)),
+      vscode.commands.registerCommand(statusCommand, () => pickTool('status')),
+    ];
+    if (vscode.window.createStatusBarItem) {
+      const right = vscode.StatusBarAlignment ? vscode.StatusBarAlignment.Right : 2;
+      try { item = vscode.window.createStatusBarItem(`${prefix}.zovoProTools`, right, 0); } catch (e) { item = null; }
+      if (!item || typeof item.show !== 'function') item = vscode.window.createStatusBarItem(right, 0);
+      if (item) {
+        item.name = 'Zovo Pro tools';
+        item.command = statusCommand;
+        subs.push(item);
+      }
+    }
+    if (vscode.window.tabGroups && typeof vscode.window.tabGroups.onDidChangeTabs === 'function') {
+      subs.push(vscode.window.tabGroups.onDidChangeTabs(() => updateEntry()));
+    }
+    if (vscode.workspace && typeof vscode.workspace.onDidChangeConfiguration === 'function') {
+      subs.push(vscode.workspace.onDidChangeConfiguration((e) => { if (!e || !e.affectsConfiguration || e.affectsConfiguration(prefix)) updateEntry(); }));
+    }
+    if (context && context.subscriptions) context.subscriptions.push(...subs);
+    updateEntry();
+    return subs;
+  }
+
   function register() {
     const subs = list.map((t) => vscode.commands.registerCommand(commandOf(t), (arg, all) => run(t, arg, all)));
     subs.push(vscode.commands.registerCommand(hideCommand, () => { closed = true; refresh(); }));
@@ -152,7 +254,7 @@ function createReach1({ vscode, context, prefix, tools, triesLeft, isPro, enable
   /** Command ids a viewer's webview needs in enableCommandUris. */
   function commandUris() { return [...rowTools.map((t) => t.command), hideCommand, `${prefix}.getPro`]; }
 
-  return { rowHtml, slot, refresh, register, commandUris, run, tools: rowTools, hideCommand, get closed() { return closed; } };
+  return { rowHtml, slot, refresh, register, entries, pickTool, activeUri, commandUris, run, tools: rowTools, hideCommand, titleCommand, statusCommand, entryKey, get statusItem() { return item; }, get closed() { return closed; } };
 }
 
 module.exports = { createReach1, currentSurface, withSurface, script, style, CSS, MODULE: reach1 };

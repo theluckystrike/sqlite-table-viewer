@@ -125,7 +125,7 @@ test('showProFeatures=false hides the Pro UI unless licensed; the change applies
 });
 
 test('package.json: Pro commands and license commands follow proVisible; settings; name, id and engine kept', () => {
-  assert.equal(pkg.version, '0.4.4');
+  assert.equal(pkg.version, '0.4.5'); // 0.4.5 (CYCLE2A)
   assert.equal(pkg.name, 'sqlite-table-viewer');
   assert.equal(pkg.publisher, 'zovo');
   assert.equal(pkg.displayName, 'SQLite Viewer & Editor, SQLite3 Database Browser'); // RANK14 rename, live in 0.4.2
@@ -167,11 +167,19 @@ test('the free part is complete: editHost gates nothing (old keys answer yes), a
   }
 });
 
+// CYCLE2A (wave18): src/license/index.js accepts two more card link tags, title and status; the rest is the factory copy.
+function cycle2aUndo(s) {
+  return s
+    .replace("// CYCLE2A (wave18): + title (editor title bar menu) and status (the viewer's status bar item).\n", '')
+    .replace("'toolbar', 'ctx', 'title', 'status'];", "'toolbar', 'ctx'];")
+    .replace("{ statusbar: 'footer', 'status-bar': 'footer', explorer: 'menu'", "{ statusbar: 'footer', 'status-bar': 'footer', status: 'footer', explorer: 'menu'");
+}
+
 test('license module files are byte-identical to the factory copy', { skip: !fs.existsSync(path.join(process.env.HOME || '', 'plugin-market-intel-work/factory/sprint/license/index.js')) && 'no factory checkout' }, () => {
   const fac = path.join(process.env.HOME, 'plugin-market-intel-work/factory/sprint/license');
   for (const f of ['index.js', 'license.js', 'sponsors.js']) {
     // 0.4.4: sponsors.js drops the other price amounts from its texts and comments (REACHA/REACHB price fix); the code is the same.
-    const norm = s => (f === 'sponsors.js' ? s.split('\n').filter(l => !/USD 10|\$15|\$5 a month|paid-in-total|general monthly|MONTHLY_TIER_IDS|NOTEMODS_TIER_IDS|Obsidian plugin tiers|monthlyTierIds|other-tier|\$[\d,]+ a month/.test(l)).join('\n') : s);
+    const norm = s => (f === 'sponsors.js' ? s.split('\n').filter(l => !/USD 10|\$15|\$5 a month|paid-in-total|general monthly|MONTHLY_TIER_IDS|NOTEMODS_TIER_IDS|Obsidian plugin tiers|monthlyTierIds|other-tier|\$[\d,]+ a month/.test(l)).join('\n') : f === 'index.js' ? cycle2aUndo(s) : s);
     assert.strictEqual(norm(fs.readFileSync(path.join(__dirname, '../src/license', f), 'utf8')), norm(fs.readFileSync(path.join(fac, f), 'utf8')), f);
   }
 });

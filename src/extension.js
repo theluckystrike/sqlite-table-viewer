@@ -305,6 +305,7 @@ function activate(context) {
   proTools.register(context);
   reach = reach1Host.createReach1({ vscode, context, prefix: 'sqliteTableViewer', tools: REACH1_TOOLS, triesLeft: t => pro.triesLeft(t), isPro: () => pro.has(), enabled: () => vscode.workspace.getConfiguration('sqliteTableViewer').get('showProFeatures', true) !== false });
   reach.register();
+  reach.entries(); // CYCLE2A: status bar item while a viewer is active, editor title bar menu
   context.subscriptions.push(pro.onDidChange(() => reach.refresh()));
   rating = createRatingPrompt({ vscode, context, extensionId: 'zovo.sqlite-table-viewer', section: 'sqliteTableViewer', name: 'SQLite Editor' });
   registerSupport({ vscode, context, prefix: 'sqliteTableViewer', selfId: 'zovo.sqlite-table-viewer' });
