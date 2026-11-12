@@ -346,8 +346,26 @@ function activate(context) {
     vscode.commands.registerCommand('sqliteTableViewer.openWalkthrough', () => vscode.commands.executeCommand('workbench.action.openWalkthrough', 'zovo.sqlite-table-viewer#sqliteTableViewer.start', false)),
   );
   // A SQLite file with another extension (.data, .store, no extension) opens as binary text.
-  // Check its header once and offer to open it here.
+  // Check its header once. 0.4.4: no message any more (nothing pops up on open); a quiet status bar button
+  // "Open in SQLite Editor" shows while that file's text tab is the active one.
   const offered = new Set();
+  const sqliteTabs = new Set();
+  const offer = vscode.window.createStatusBarItem ? vscode.window.createStatusBarItem((vscode.StatusBarAlignment || {}).Right, 100) : null;
+  if (offer) context.subscriptions.push(offer);
+  const activeTextUri = () => {
+    const g = vscode.window.tabGroups.activeTabGroup;
+    const t = g && g.activeTab;
+    return t && t.input instanceof vscode.TabInputText ? t.input.uri : null;
+  };
+  const updateOffer = () => {
+    if (!offer) return;
+    const u = activeTextUri();
+    if (!u || !sqliteTabs.has(u.toString())) { offer.hide(); return; }
+    offer.text = '$(database) Open in SQLite Editor';
+    offer.tooltip = `${path.posix.basename(u.path)} is a SQLite database. Click to open it in SQLite Editor.`;
+    offer.command = { command: 'vscode.openWith', title: 'Open in SQLite Editor', arguments: [u, VIEW_TYPE] };
+    offer.show();
+  };
   const checkTabs = async tabs => {
     for (const tab of tabs) {
       const input = tab.input;
@@ -357,11 +375,11 @@ function activate(context) {
       offered.add(key);
       const head = await readHead(input.uri);
       if (!head || sniff(head) !== 'sqlite') continue;
-      const pick = await vscode.window.showInformationMessage(`${path.posix.basename(input.uri.path)} is a SQLite database. Open it in SQLite Editor?`, 'Open');
-      if (pick === 'Open') await vscode.commands.executeCommand('vscode.openWith', input.uri, VIEW_TYPE);
+      sqliteTabs.add(key);
     }
+    updateOffer();
   };
-  context.subscriptions.push(vscode.window.tabGroups.onDidChangeTabs(e => { checkTabs(e.opened); }));
+  context.subscriptions.push(vscode.window.tabGroups.onDidChangeTabs(e => { checkTabs(e.opened); updateOffer(); }));
   // Tabs opened before activation (onStartupFinished) get the same check.
   checkTabs(vscode.window.tabGroups.all.flatMap(g => g.tabs));
 }

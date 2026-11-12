@@ -5,6 +5,7 @@
 - A small "Pro tools" row under the toolbar: Compare SQLite Databases, ER Diagram of the Database and Export All Tables to Excel or CSV, each with its free tries left ("3 free tries", "2 tries left"), then "Get Zovo Pro". It sits above the table, never over it. Click × to hide it until VS Code restarts. It does not show when Zovo Pro is on or when "Show Pro Features" is off.
 - Explorer right-click on a database: one entry per Pro tool, named "Zovo Pro: <tool>", in place of the "Pro Tools" entry.
 - The README and the GitHub Sponsors reply name only the Zovo Pro prices (USD 19, team USD 59).
+- A SQLite file with another extension that opens as text no longer shows a message. A quiet "Open in SQLite Editor" button shows in the status bar while that tab is active.
 
 ## 0.4.3 (2026-11-11)
 
