@@ -1,8 +1,10 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const reach = require('../src/license/reach1');
-const idx = require('../src/license/index');
+// factory folder, or an extension repo after apply.sh (src/license; src/zovo for XLSX)
+const dir = ['..', '../src/license', '../src/zovo'].find((d) => require('fs').existsSync(require('path').join(__dirname, d, 'reach1.js'))) || '..';
+const reach = require(`${dir}/reach1`);
+const idx = require(`${dir}/index`);
 
 const tools = [
   { id: 'merge', title: 'Merge PDFs', command: 'pdf.merge', extensions: ['.pdf'] },

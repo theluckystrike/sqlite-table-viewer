@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.6 (2026-11-13)
+
+- "Get Zovo Pro" now opens a short "Zovo Pro" tab in VS Code first, before any web page. It lists the Pro tools of this extension with one line each and the free tries you have left, the price and the team price, how the key arrives, and who sells it. "Pay by card" and "Other ways (GitHub Sponsors, PayPal)" are on that tab. It opens only when you click Get Zovo Pro, never by itself.
+- New command "Zovo Pro: Enter a key", for the key from the card page.
+
 ## 0.4.5 (2026-11-12)
 
 - "Pro tools" in the status bar while a database is open in the viewer and its tab is the active one. A click opens a short list of the Pro tools with their free tries left ("3 free tries", "2 tries left"), then "Get Zovo Pro". Nothing opens by itself. The item is not there on other tabs, when Zovo Pro is on, when "Show Pro Features" is off, or after × on the Pro tools row. Right-click the status bar to hide it for good.

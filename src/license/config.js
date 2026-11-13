@@ -8,5 +8,26 @@ module.exports = {
   "gumroad_pro_url": "",
   "gumroad_team": "",
   "pro_extensions": 22,
-  "card_buy_url": "https://license.zovo.one/buy/zovo-pro"
+  "card_buy_url": "https://license.zovo.one/buy/zovo-pro",
+  "listing": "sqlite",
+  "pro_info": {
+    "triesKey": "sqliteTableViewer.proTries",
+    "tools": [
+      {
+        "id": "compare",
+        "title": "Compare SQLite Databases",
+        "line": "Lists the schema and row differences between two SQLite files."
+      },
+      {
+        "id": "erd",
+        "title": "ER Diagram of the Database",
+        "line": "Draws the tables and their foreign keys as a diagram."
+      },
+      {
+        "id": "exportAll",
+        "title": "Export All Tables to Excel or CSV",
+        "line": "Saves every table to one Excel workbook, or to one CSV file per table."
+      }
+    ]
+  }
 };

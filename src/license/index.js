@@ -64,12 +64,24 @@
 // - The Pro panel keeps its 4 buttons and order; "Pay by card" is tagged panel, "GitHub Sponsors" opens the tier at
 //   once (no second pick), and the trust line ends the panel text.
 // - card_buy_url empty: getPro, payByCard and the panel are exactly CARD1/EXEC14 (no pick, no tag).
+//
+// PROINFO (13 Nov, lane PROMOD; 6 real checkouts, 0 reached the email field on Stripe):
+// - With card_buy_url set, a click on Get Zovo Pro (toolbar row, the Pro panel's card button, right-click, a tool
+//   pick, footer, palette) first opens the Zovo Pro info panel (proinfo.js, a webview tab, only on that click): the Pro
+//   tools of this listing with one line and the tries left each, the price, the team price, how the key arrives and
+//   the seller name on the card page. Its buttons: "Pay by card" (the tagged card link) and "Other ways (GitHub
+//   Sponsors, PayPal)" (the CARD2 pick without the card row, plus the team card row).
+// - Card links carry client_reference_id=<install id>_<surface>_<listing> when config.js has "listing" (apply.sh
+//   writes it) or createLicense gets { listing }. Surfaces add title, status (CYCLE2A) and pick.
+// - New command <prefix>.enterKey "Zovo Pro: Enter a key" (with the card rail): the clipboard-first key path.
+// - No webview API (old test fakes) or { proInfo: false }: CARD2 exactly.
 
 const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { createKeyRail, verifyKey, grants, KEY_PREFIX, INSTALL_ID_KEY } = require('./license');
+const proinfo = require('./proinfo');
 
 // The Zovo Pro tier ("$19 one time", tier_id 679878) on GitHub Sponsors. Not the generic page: that one opens on the
 // Monthly tab and also lists the notemods.com Obsidian tiers, which do not include Zovo Pro.
@@ -80,7 +92,7 @@ const PRICE = { one: 19, team: 59, seats: 5 };
 // The public issue form where a PayPal buyer sends the transaction id (owner watches it; the key goes by email).
 const KEY_REQUEST_URL = 'https://github.com/theluckystrike/zovo-plugin-factory/issues/new?template=zovo-pro-key.yml';
 const RETURN_MS = 2 * 60 * 60 * 1000;
-const MODULE_VERSION = '2026-11-12.reach1';
+const MODULE_VERSION = '2026-11-13.proinfo';
 const BRAND = 'Zovo Pro';
 // Zovo VS Code listings with Pro tools (F, XSELL2 gallery read 2026-11-10 05:46). config.js pro_extensions overrides.
 const PRO_EXTENSIONS = 22;
@@ -108,8 +120,9 @@ const PAID_DESC = {
 const NO_KEY_LABEL = 'I paid with PayPal and have no key yet';
 const SUPPORT_PRO_LABEL = 'Zovo Pro: USD 19 once, unlocks the Pro tools in all Zovo extensions';
 // CARD2: the one buy pick (getPro with card_buy_url) and where the click came from.
-// CYCLE2A (wave18): + title (editor title bar menu) and status (the viewer's status bar item).
-const SURFACES = ['footer', 'panel', 'palette', 'support', 'pill', 'menu', 'toolbar', 'ctx', 'title', 'status'];
+// CYCLE2A (wave18): + title (editor title bar menu) and status (the viewer's status bar item). PROINFO: + pick (the
+// "Get Zovo Pro" row of a listing's tool pick).
+const SURFACES = ['footer', 'panel', 'palette', 'support', 'pill', 'menu', 'toolbar', 'ctx', 'title', 'status', 'pick'];
 const SURFACE_ALIAS = { statusbar: 'footer', 'status-bar': 'footer', explorer: 'menu', context: 'menu' };
 const PICK_TITLE = `Zovo Pro: USD ${PRICE.one} once, for the Pro tools in every Zovo extension`;
 const PICK_CARD = `Pay by card, USD ${PRICE.one}, no account`;
@@ -117,6 +130,7 @@ const PICK_SPONSORS = 'GitHub Sponsors';
 const PICK_PAYPAL = 'PayPal';
 const PICK_KEY = ENTER_KEY_LABEL;
 const PICK_LABELS = [PICK_CARD, PICK_SPONSORS, PICK_PAYPAL, PICK_KEY];
+const PICK_TEAM = `Team of ${PRICE.seats} by card, USD ${PRICE.team}`; // PROINFO "Other ways" only
 const REF_RE = /^[A-Za-z0-9_-]{1,199}$/;
 // The one line under the pick title and at the end of the panel: the site VS Code names in its "open the external
 // website?" prompt. A Stripe Payment Link shows stripe.com; the license Worker shows its own host (it then sends the
@@ -366,6 +380,9 @@ function createLicense(o) {
   const product = o.product || (name === 'Zovo' ? 'this extension' : name);
   const selfId = o.selfId || (context && context.extension && context.extension.id) || '';
   const proTools = Array.isArray(o.proTools) ? o.proTools.filter((t) => typeof t === 'string' && t) : [];
+  // PROINFO: the listing short id for the card tag, and the Pro tools with one line each for the info panel.
+  const listing = proinfo.listingOf(o.listing !== undefined ? o.listing : cfg.listing);
+  const proInfoCfg = o.proInfo !== undefined ? o.proInfo : cfg.pro_info;
   const keyRail = createKeyRail({ vscode, context, sku, name: 'Zovo', publicKey: o.publicKey, now: o.now, allowTest: o.allowTest });
   let gumroadRail = null;
   if (gumroadPro) {
@@ -440,21 +457,42 @@ function createLicense(o) {
   const open = (url) => vscode.env.openExternal(vscode.Uri.parse(url, true));
   const info = (...a) => vscode.window.showInformationMessage(...a);
 
+  // PROINFO: the info panel before the browser opens. Off without the card rail, with { proInfo: false }, or when the
+  // VS Code API has no webview panels (CARD2 pick then).
+  const infoPanel = proinfo.createInfoPanel({
+    vscode, context, crypto, product, proTools,
+    info: () => (proInfoCfg && typeof proInfoCfg === 'object' ? proInfoCfg : null),
+    price: PRICE,
+    cardOn: () => !!cardBuyUrl,
+    trust: () => (cardBuyUrl ? trustHint(cardBuyUrl) : ''),
+    onCard: (surface) => payByCard(surface),
+    onOther: (surface) => buyPick(surface, { other: true }),
+  });
+  const infoOn = () => !!cardBuyUrl && proInfoCfg !== false && infoPanel.available();
+
   // CARD2: with the card rail on, every Zovo Pro link opens the one buy pick. Without it: the CARD1/EXEC14 buy page.
   // arg: the surface of the click (surfaceOf). Returns true only when "Enter a key" turned Pro on.
   async function getPro(arg) {
     if (!cardBuyUrl) return openPayment();
-    return buyPick(surfaceOf(arg, 'palette'));
+    const surface = surfaceOf(arg, 'palette');
+    if (infoOn()) { infoPanel.show({ surface }); return false; } // PROINFO: say what they buy before the browser
+    return buyPick(surface);
   }
 
-  async function buyPick(surface) {
-    const items = [{ label: PICK_CARD, description: 'your key shows on the next page', id: 'card' }];
+  // The team card link: the Worker's /buy/zovo-pro-team next to /buy/zovo-pro (no team row for a direct Stripe link).
+  const teamBuyUrl = () => (/^https:\/\/license(-test)?\.zovo\.one\/buy\/zovo-pro$/.test(cardBuyUrl) ? `${cardBuyUrl}-team` : '');
+
+  // other: the info panel's "Other ways" button: no single-seat card row (the panel has it), plus the team card row.
+  async function buyPick(surface, { other = false } = {}) {
+    const items = other ? [] : [{ label: PICK_CARD, description: 'your key shows on the next page', id: 'card' }];
     if (paymentUrl) items.push(onSponsors() ? { label: PICK_SPONSORS, description: `USD ${PRICE.one} once, needs a GitHub account`, id: 'sponsors' } : { label: BUY_LABEL, id: 'sponsors' });
     if (paypalUrl) items.push({ label: PICK_PAYPAL, description: `USD ${PRICE.one}, the key comes by email`, id: 'paypal' });
+    if (other && teamBuyUrl()) items.push({ label: PICK_TEAM, description: `${PRICE.seats} seats, by card, the key shows on the next page`, id: 'team' });
     items.push({ label: PICK_KEY, description: 'I already paid', id: 'key' });
     const pick = await vscode.window.showQuickPick(items, { title: PICK_TITLE, placeHolder: trustHint(cardBuyUrl) });
     if (!pick) return false; // Escape: nothing opens
     if (pick.id === 'card') return payByCard(surface);
+    if (pick.id === 'team') { await openArmed(cardRef(teamBuyUrl(), surface), 'card'); return false; }
     if (pick.id === 'sponsors') { await openPayment(); return false; }
     if (pick.id === 'paypal') return payWithPayPal();
     if (pick.id === 'key') return !!(await enterKey()).pro && isPro();
@@ -477,13 +515,16 @@ function createLicense(o) {
   // Card checkout. CARD1: Stripe through the license Worker when funding.json card_buy_url is set (a random install id
   // goes along as client_reference_id; no other data). Else Gumroad (MONEY5 #1) when gumroad_pro and _url are set.
   // CARD2: the reference is <install id>_<surface> (arg as in getPro; nothing = palette).
+  // PROINFO: <install id>_<surface>_<listing> (listing from config.js or the option; without it CARD2's tag).
+  function cardRef(url, surface) {
+    const sep = url.includes('?') ? '&' : '?';
+    const id = installId();
+    const ref = proinfo.refOf(id, surface, listing);
+    return `${url}${sep}client_reference_id=${encodeURIComponent(REF_RE.test(ref) ? ref : id)}`;
+  }
   async function payByCard(arg) {
     if (cardBuyUrl) {
-      const sep = cardBuyUrl.includes('?') ? '&' : '?';
-      const id = installId();
-      const tagged = `${id}_${surfaceOf(arg, 'palette')}`;
-      const ref = REF_RE.test(tagged) ? tagged : id;
-      await openArmed(`${cardBuyUrl}${sep}client_reference_id=${encodeURIComponent(ref)}`, 'card');
+      await openArmed(cardRef(cardBuyUrl, surfaceOf(arg, 'palette')), 'card');
       return false;
     }
     if (!cardUrl) {
@@ -758,6 +799,7 @@ function createLicense(o) {
     const pick = await info(`${feature} is part of ${label}.`, { modal: true, detail: panelDetail(feature, detail) }, ...btns);
     if (!pick) return false;
     if (pick === BUY_LABEL || pick === SPONSORS_BUY_LABEL) { await openPayment(); return false; }
+    if (pick === CARD_BUY_LABEL && infoOn()) { infoPanel.show({ surface: surfaceOf(surface ? { surface } : 'panel', 'panel') }); return false; } // PROINFO
     if (pick === CARD_LABEL || pick === CARD_BUY_LABEL) { await payByCard(surface ? { surface } : 'panel'); return false; }
     if (pick === ENTER_KEY_LABEL) return !!(await enterKey()).pro && isPro();
     if (pick === PAYPAL_LABEL) return payWithPayPal();
@@ -813,6 +855,7 @@ function createLicense(o) {
     if (byId('github-sponsors')) d.push(vscode.commands.registerCommand(`${p}.unlockWithSponsors`, async (arg) => (arg && arg.carryOver ? carryIn('sponsors') : outward(await unlock('github-sponsors')))));
     if (paypalUrl) d.push(vscode.commands.registerCommand(`${p}.payWithPayPal`, () => payWithPayPal()));
     if (cardBuyUrl || cardUrl) d.push(vscode.commands.registerCommand(`${p}.payByCard`, (arg) => payByCard(arg)));
+    if (cardBuyUrl) d.push(vscode.commands.registerCommand(`${p}.enterKey`, async () => outward(await enterKey()))); // PROINFO
     context.subscriptions.push(...d);
     return d;
   }
@@ -837,6 +880,8 @@ function createLicense(o) {
     supportDeveloper,
     installId,
     cardBuyUrl,
+    listing,
+    infoPanel,
     trustHint: () => (cardBuyUrl ? trustHint(cardBuyUrl) : ''),
     sharedFile: file,
     refresh: () => Promise.all(rails.map((r) => (typeof r.refresh === 'function' ? r.refresh().catch(() => false) : false))),
@@ -853,4 +898,5 @@ module.exports = {
   BUY_LABEL, CARD_LABEL, PAYPAL_LABEL, PAID_LABEL, LABELS, CARRY_KEY, SHARED_ENV,
   CARD_BUY_LABEL, SPONSORS_BUY_LABEL, ENTER_KEY_LABEL, CARD_BUY_RE,
   SURFACES, PICK_TITLE, PICK_LABELS, PICK_CARD, surfaceOf, trustHint,
+  PICK_TEAM, proinfo,
 };
