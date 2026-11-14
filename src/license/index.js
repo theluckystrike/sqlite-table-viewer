@@ -75,12 +75,24 @@
 //   writes it) or createLicense gets { listing }. Surfaces add title, status (CYCLE2A) and pick.
 // - New command <prefix>.enterKey "Zovo Pro: Enter a key" (with the card rail): the clipboard-first key path.
 // - No webview API (old test fakes) or { proInfo: false }: CARD2 exactly.
+//
+// OFFER (14 Nov, lane OFFER2; WHY1 copy section B, ACT1 contract out/ACT1-contract.md):
+// - vscode://<id>/activate?key=<ZOVO1 key> (the license page's Open in VS Code button): the key is checked offline
+//   exactly like Enter a key; a good key turns Pro on with one message (or the existing carry-over offer, which says
+//   the same and offers the other Zovo extensions). A missing, damaged, test-mode, expired or wrong-sku key changes
+//   nothing and shows one error. /license (CARD1) is unchanged. No network.
+// - The Pro panel (requirePro): the value line first, the tries used of the clicked tool and "N of 3 free tries used"
+//   for each other Pro tool of the listing (config.js pro_info), the seller line last. "Pay by card (USD 19)" goes
+//   straight to the license Worker page (it says what the info tab said); the info tab still opens from Get Zovo Pro.
+// - "Not now (tell us why)", only in the Pro panel and only with the license Worker as card_buy_url: opens
+//   <card_buy_url>?nn=1&ref=<card tag>&lang=<VS Code language>, where the buyer picks a reason (ACT1 counts it).
+// - Card links (Pay by card, team) to the license Worker add &lang=<VS Code display language>.
 
 const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { createKeyRail, verifyKey, grants, KEY_PREFIX, INSTALL_ID_KEY } = require('./license');
+const { createKeyRail, verifyKey, grants, cleanKey, KEY_PREFIX, INSTALL_ID_KEY } = require('./license');
 const proinfo = require('./proinfo');
 
 // The Zovo Pro tier ("$19 one time", tier_id 679878) on GitHub Sponsors. Not the generic page: that one opens on the
@@ -92,7 +104,7 @@ const PRICE = { one: 19, team: 59, seats: 5 };
 // The public issue form where a PayPal buyer sends the transaction id (owner watches it; the key goes by email).
 const KEY_REQUEST_URL = 'https://github.com/theluckystrike/zovo-plugin-factory/issues/new?template=zovo-pro-key.yml';
 const RETURN_MS = 2 * 60 * 60 * 1000;
-const MODULE_VERSION = '2026-11-13.proinfo';
+const MODULE_VERSION = '2026-11-14.offer';
 const BRAND = 'Zovo Pro';
 // Zovo VS Code listings with Pro tools (F, XSELL2 gallery read 2026-11-10 05:46). config.js pro_extensions overrides.
 const PRO_EXTENSIONS = 22;
@@ -132,6 +144,27 @@ const PICK_KEY = ENTER_KEY_LABEL;
 const PICK_LABELS = [PICK_CARD, PICK_SPONSORS, PICK_PAYPAL, PICK_KEY];
 const PICK_TEAM = `Team of ${PRICE.seats} by card, USD ${PRICE.team}`; // PROINFO "Other ways" only
 const REF_RE = /^[A-Za-z0-9_-]{1,199}$/;
+// OFFER (WHY1 copy section B). No count of extensions: "every Zovo extension".
+const VALUE_LINE = `One key turns on Pro in every Zovo extension, for life. USD ${PRICE.one} once.`;
+const SELLER_LINE = 'The card page shows BeLikeNative, our payments account.';
+const NOT_NOW_LABEL = 'Not now (tell us why)';
+const TRIES_MAX = 3;
+const ACTIVATE_ERROR = 'This link has no valid Zovo Pro key. Use Copy key on the license page.';
+const WORKER_BUY_RE = /^https:\/\/license(-test)?\.zovo\.one\/buy\//;
+// "2 of 3 free tries used"; all used: "You used the 3 free tries of <tool> on this computer."
+function triesCount(used, max = TRIES_MAX) {
+  const n = Math.max(0, Math.min(max, Math.floor(Number(used) || 0)));
+  return `${n} of ${max} free tries used`;
+}
+function triesUsedLine(used, tool, max = TRIES_MAX) {
+  if ((Number(used) || 0) >= max) return `You used the ${max} free tries of ${tool} on this computer.`;
+  return `${tool}: ${triesCount(used, max)}`;
+}
+// The VS Code display language for ?lang= ('en', 'de', 'pt-br', 'zh-cn'); '' when unknown or odd.
+function langParam(language) {
+  const l = typeof language === 'string' ? language.trim().toLowerCase().replace('_', '-') : '';
+  return /^[a-z]{2}(-[a-z0-9]{2,8})?$/.test(l) ? l : '';
+}
 // The one line under the pick title and at the end of the panel: the site VS Code names in its "open the external
 // website?" prompt. A Stripe Payment Link shows stripe.com; the license Worker shows its own host (it then sends the
 // buyer to Stripe), so the line names that host and says it is the Stripe checkout.
@@ -409,6 +442,8 @@ function createLicense(o) {
   const onSponsors = () => paymentUrl === SPONSORS_ONE_TIME || /^https:\/\/github\.com\/sponsors\//.test(paymentUrl);
   const listeners = new Set();
   let last = null;
+  // OFFER: pause before the card return message (0 under node --test unless a test sets it).
+  const returnDelayMs = Number.isFinite(o.returnDelayMs) ? o.returnDelayMs : (process.env.NODE_TEST_CONTEXT ? 0 : 2500);
 
   // EXEC7 order of the unlock ways: GitHub Sponsors, the license key, Gumroad, other rails. CARD1: with the card rail
   // on, the license key comes first (the card buyer has a key from the license page).
@@ -427,6 +462,7 @@ function createLicense(o) {
       if (paymentUrl) out.push(onSponsors() ? SPONSORS_BUY_LABEL : BUY_LABEL);
       if (paypalUrl) out.push(PAYPAL_LABEL);
       out.push(ENTER_KEY_LABEL);
+      if (WORKER_BUY_RE.test(cardBuyUrl)) out.push(NOT_NOW_LABEL); // OFFER: the Worker page records the reason
       return out;
     }
     if (paymentUrl) out.push(BUY_LABEL);
@@ -516,11 +552,25 @@ function createLicense(o) {
   // goes along as client_reference_id; no other data). Else Gumroad (MONEY5 #1) when gumroad_pro and _url are set.
   // CARD2: the reference is <install id>_<surface> (arg as in getPro; nothing = palette).
   // PROINFO: <install id>_<surface>_<listing> (listing from config.js or the option; without it CARD2's tag).
-  function cardRef(url, surface) {
-    const sep = url.includes('?') ? '&' : '?';
+  // OFFER: + &lang=<VS Code display language> on links to the license Worker (its page follows it; Stripe links get none).
+  const langQuery = (url) => {
+    const l = WORKER_BUY_RE.test(url) ? langParam(vscode.env && vscode.env.language) : '';
+    return l ? `&lang=${encodeURIComponent(l)}` : '';
+  };
+  const cardTag = (surface) => {
     const id = installId();
     const ref = proinfo.refOf(id, surface, listing);
-    return `${url}${sep}client_reference_id=${encodeURIComponent(REF_RE.test(ref) ? ref : id)}`;
+    return REF_RE.test(ref) ? ref : id;
+  };
+  function cardRef(url, surface) {
+    const sep = url.includes('?') ? '&' : '?';
+    return `${url}${sep}client_reference_id=${encodeURIComponent(cardTag(surface))}${langQuery(url)}`;
+  }
+  // OFFER: the Pro panel's Not now link, <card_buy_url>?nn=1&ref=<tag>&lang=<language>. '' without the Worker.
+  function notNowUrl(surface) {
+    if (!WORKER_BUY_RE.test(cardBuyUrl)) return '';
+    const sep = cardBuyUrl.includes('?') ? '&' : '?';
+    return `${cardBuyUrl}${sep}nn=1&ref=${encodeURIComponent(cardTag(surface))}${langQuery(cardBuyUrl)}`;
   }
   async function payByCard(arg) {
     if (cardBuyUrl) {
@@ -568,6 +618,9 @@ function createLicense(o) {
     if (!pending.blurred) return;
     const kind = pending.kind;
     pending = null;
+    // OFFER: the license page's Open in VS Code focuses the window just before VS Code hands over the /activate link.
+    // Wait a moment so a key that arrives by link turns Pro on first and this message stays away.
+    if (kind === 'card' && returnDelayMs > 0) await new Promise((r) => setTimeout(r, returnDelayMs));
     if (isPro()) return;
     if (kind === 'sponsors') {
       const u = LABELS['github-sponsors'];
@@ -763,24 +816,51 @@ function createLicense(o) {
     return r;
   }
 
-  // The panel text (CONV3 fix 4). detail: string, or { detail, triesUsed, tools }.
+  // OFFER: the other Pro tools of this listing with their used tries (config.js pro_info with a triesKey), [] without.
+  function otherToolsTried(feature, toolId) {
+    const pi = proInfoCfg && typeof proInfoCfg === 'object' ? proInfoCfg : null;
+    if (!pi || !pi.triesKey) return [];
+    const f = String(feature || '').toLowerCase();
+    return proinfo.toolsWithTries(pi, context && context.globalState, [], TRIES_MAX)
+      .filter((t) => t.left !== null && !(toolId && t.id === toolId) && t.title.toLowerCase() !== f)
+      .map((t) => ({ title: t.title, used: TRIES_MAX - t.left }));
+  }
+
+  // The panel text (CONV3 fix 4). detail: string, or { detail, triesUsed, tools, toolId }.
+  // OFFER: value line first; the clicked tool's tries; the other tools' tries (or their names); free stays free; the
+  // other installed Zovo extensions; the trust line and the seller line last (card rail only).
   function panelDetail(feature, d) {
     const legacy = typeof d === 'string' || d === undefined || d === null;
     const opt = legacy ? { detail: d || '' } : d;
+    const full = !legacy || !opt.detail; // a string detail (older pro.js) is shown as given
     const parts = [];
+    if (full) parts.push(VALUE_LINE);
     const head = [];
-    if (Number.isInteger(opt.triesUsed) && opt.triesUsed > 0) head.push(`You used the ${opt.triesUsed} free ${opt.triesUsed === 1 ? 'try' : 'tries'} on this computer.`);
+    if (Number.isInteger(opt.triesUsed) && opt.triesUsed > 0) head.push(triesUsedLine(opt.triesUsed, feature));
     if (opt.detail) head.push(opt.detail);
     if (head.length) parts.push(head.join('\n'));
-    if (!legacy || !opt.detail) {
-      const others = (Array.isArray(opt.tools) ? opt.tools : proTools).filter((t) => t && t !== feature);
-      const here = others.length ? `${namesList(others, others.length)} here, and ` : '';
-      const refund = /^\d{1,3}$/.test(refundDays) && Number(refundDays) > 0 ? ` Not happy? Full refund within ${Number(refundDays)} days.` : '';
-      parts.push(`${label} is USD ${PRICE.one} once, for life. It turns on ${here}the Pro tools of all ${proCount} Zovo extensions, including Hex, DOCX, PDF, SQLite and PPTX.${refund} Everything that is free today stays free.`);
+    if (full) {
+      const refund = /^\d{1,3}$/.test(refundDays) && Number(refundDays) > 0 ? `Not happy? Full refund within ${Number(refundDays)} days. ` : '';
+      const tried = Array.isArray(opt.tools) ? [] : otherToolsTried(feature, typeof opt.toolId === 'string' ? opt.toolId : '');
+      if (tried.length) {
+        parts.push([`Other Pro tools in ${product}:`, ...tried.map((t) => `${t.title}: ${triesCount(t.used)}`)].join('\n'));
+        // proTools with no entry in the tries list (older Pro tools of the listing) are still named, as before
+        const listed = proinfo.toolsWithTries(proInfoCfg, null, []).map((t) => t.title.toLowerCase());
+        const f = String(feature || '').toLowerCase();
+        const rest = proTools.filter((t) => { const a = t.toLowerCase(); return a !== f && !listed.some((b) => a.startsWith(b) || b.startsWith(a)); });
+        parts.push(`${rest.length ? `It also turns on ${namesList(rest, rest.length)} here. ` : ''}${refund}Everything that is free today stays free.`);
+      } else {
+        const others = (Array.isArray(opt.tools) ? opt.tools : proTools).filter((t) => t && t !== feature);
+        const here = others.length ? `It also turns on ${namesList(others, others.length)} here. ` : '';
+        parts.push(`${here}${refund}Everything that is free today stays free.`);
+      }
     }
     const mine = zovoTools(vscode, selfId).filter((t) => t.proPrefix).map((t) => t.name);
     if (mine.length) parts.push(`${label} also turns on Pro tools in the Zovo extensions you already have: ${namesList(mine)}.`);
-    if (cardBuyUrl && trustHint(cardBuyUrl)) parts.push(trustHint(cardBuyUrl)); // CARD2: one line, last
+    const tail = [];
+    if (cardBuyUrl && trustHint(cardBuyUrl)) tail.push(trustHint(cardBuyUrl)); // CARD2
+    if (cardBuyUrl && full) tail.push(SELLER_LINE); // OFFER: last, right above the buttons
+    if (tail.length) parts.push(tail.join('\n'));
     return parts.join('\n\n');
   }
 
@@ -799,8 +879,9 @@ function createLicense(o) {
     const pick = await info(`${feature} is part of ${label}.`, { modal: true, detail: panelDetail(feature, detail) }, ...btns);
     if (!pick) return false;
     if (pick === BUY_LABEL || pick === SPONSORS_BUY_LABEL) { await openPayment(); return false; }
-    if (pick === CARD_BUY_LABEL && infoOn()) { infoPanel.show({ surface: surfaceOf(surface ? { surface } : 'panel', 'panel') }); return false; } // PROINFO
+    // OFFER: straight to the card link (the Worker page now says what the info tab said; WHY1: one screen less).
     if (pick === CARD_LABEL || pick === CARD_BUY_LABEL) { await payByCard(surface ? { surface } : 'panel'); return false; }
+    if (pick === NOT_NOW_LABEL) { const u = notNowUrl(surfaceOf(surface ? { surface } : 'panel', 'panel')); if (u) await open(u); return false; }
     if (pick === ENTER_KEY_LABEL) return !!(await enterKey()).pro && isPro();
     if (pick === PAYPAL_LABEL) return payWithPayPal();
     if (pick === 'Renew page') { await open(renew); return false; }
@@ -817,6 +898,7 @@ function createLicense(o) {
   // vscode://<publisher.name>/license?key=... from a license page or a receipt. Asks before it stores anything.
   // ZOVO1 keys are checked offline. Gumroad keys only when Gumroad is configured (one request, after the click).
   async function handleUri(uri) {
+    if (uri && /^\/activate\/?$/.test(uri.path || '')) return activateFromLink(uri);
     if (!uri || !/\/license\/?$/.test(uri.path || '')) return false;
     const key = new URLSearchParams(uri.query || '').get('key');
     if (!key) return false;
@@ -831,6 +913,27 @@ function createLicense(o) {
     else if (r.message) await vscode.window.showWarningMessage(r.message);
     changed();
     return !!r.pro;
+  }
+
+  // OFFER (ACT1 contract 4): vscode://<id>/activate?key=<ZOVO1 key>, from the buyer's own click on Open in VS Code.
+  // The key is checked offline like Enter a key (signature, live mode, sku, end date). Good: stored, Pro on, one
+  // message (the carry-over offer when other Zovo extensions can take the key; it says Pro is on here too). Anything
+  // else: one error, nothing changes. Other query parameters are ignored. No network, no key in any message or log.
+  async function activateFromLink(uri) {
+    pending = null; // the buyer is back: no "Back from the checkout?" message
+    let key = '';
+    try { key = cleanKey(String(new URLSearchParams(uri.query || '').get('key') || '')); } catch (e) { key = ''; }
+    const r = key && key.length < 4096 && key.startsWith(KEY_PREFIX) ? await keyRail.saveKey(key) : null;
+    if (!r || r.reason !== 'ok' || !r.pro) {
+      await vscode.window.showErrorMessage(ACTIVATE_ERROR);
+      changed();
+      return false;
+    }
+    changed();
+    const shared = await share(keyRail);
+    await offerCarryOver(shared, `${label} is on in ${product}. Thank you.`);
+    changed();
+    return true;
   }
 
   // The "Support the developer" quick pick (CONV3 fix 1): Zovo Pro first, then the plain links the product passes,
@@ -899,4 +1002,5 @@ module.exports = {
   CARD_BUY_LABEL, SPONSORS_BUY_LABEL, ENTER_KEY_LABEL, CARD_BUY_RE,
   SURFACES, PICK_TITLE, PICK_LABELS, PICK_CARD, surfaceOf, trustHint,
   PICK_TEAM, proinfo,
+  VALUE_LINE, SELLER_LINE, NOT_NOW_LABEL, ACTIVATE_ERROR, TRIES_MAX, triesUsedLine, triesCount, langParam,
 };

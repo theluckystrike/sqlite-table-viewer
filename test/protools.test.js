@@ -339,6 +339,6 @@ test('VS Code flow: export all to xlsx and CSV; after 3 tries the 4th start show
   const before = h.calls.pick.length;
   assert.equal(await h.tools.exportAll(h.uri(db)), false);
   assert.equal(h.calls.modal.length, 1);
-  assert.match(h.calls.modal[0], /^Export all tables: \{"detail":"Writes every table to one Excel workbook.*"triesUsed":3\}$/); // EXEC14 structured panel text
+  assert.match(h.calls.modal[0], /^Export all tables: \{"detail":"Writes every table to one Excel workbook.*"triesUsed":3,"toolId":"exportAll"\}$/); // EXEC14 structured panel text; OFFER: toolId
   assert.equal(h.calls.pick.length, before, 'no format list after Escape in the dialog');
 });

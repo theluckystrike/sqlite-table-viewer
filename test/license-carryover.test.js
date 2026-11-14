@@ -293,7 +293,7 @@ test('refund line hidden while refund_days is empty, shown with the owner value'
   const a = mk(f, { refundDays: '' });
   assert.doesNotMatch(a.panelDetail('Merge PDFs', { detail: 'x' }), /refund/i);
   const b = mk(f, { refundDays: '30' });
-  assert.match(b.panelDetail('Merge PDFs', { detail: 'x' }), / Not happy\? Full refund within 30 days\. Everything that is free today stays free\./);
+  assert.match(b.panelDetail('Merge PDFs', { detail: 'x' }), /Not happy\? Full refund within 30 days\. Everything that is free today stays free\./);
   const c = mk(f); // no config.js in the factory folder
   assert.doesNotMatch(c.panelDetail('Merge PDFs', { detail: 'x' }), /refund/i);
 });

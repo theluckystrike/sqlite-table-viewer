@@ -92,7 +92,7 @@ test('embedded public key is a real Ed25519 SPKI key (not the placeholder)', () 
 const IDX = require(fs.existsSync(path.join(__dirname, '..', 'index.js')) ? '../index.js' : '../src/license/index.js');
 // Older tests pin the panel without the card rail, whatever the build's config.js says; CARD1 tests pass cardBuyUrl.
 // PROMOD: listing '' too, so a repo's config.js listing (apply.sh proinfo.json) never changes the CARD2 tags asserted here.
-const createLicense = (o) => IDX.createLicense({ cardBuyUrl: '', listing: '', ...o });
+const createLicense = (o) => IDX.createLicense({ cardBuyUrl: '', listing: '', proInfo: null, ...o }); // OFFER: a product's config.js pro_info (tries list) stays out
 
 function fakeVscode(answers = {}) {
   const log = { info: [], warn: [], opened: [], commands: {}, input: [], picks: [] };
@@ -211,7 +211,7 @@ test('facade unlock() with no rail id: the "I already paid" quick pick, GitHub S
 });
 
 test('EXEC14 order: panel [Get Zovo Pro, USD 19] [Pay with PayPal] [I already paid]; the paid pick lists Sponsors, key, other rails', async () => {
-  assert.equal(IDX.MODULE_VERSION, '2026-11-13.proinfo');
+  assert.equal(IDX.MODULE_VERSION, '2026-11-14.offer');
   const polar = { id: 'polar', label: 'Polar', ready: Promise.resolve(), isPro: () => false, unlock: async () => ({ pro: false, reason: 'cancelled' }) };
   let buttons;
   const f = fakeVscode({ info: (msg, rest) => { if (rest[0] && rest[0].modal) buttons = rest.slice(1); return undefined; } });
@@ -349,7 +349,9 @@ test('EXEC14 panel text: tries, detail, the other Pro tools, the count, free sta
   await pro.ready;
   await pro.requirePro('Merge PDFs', { detail: 'Joins PDFs into one new PDF.', triesUsed: 3 });
   assert.equal(title, 'Merge PDFs is part of Zovo Pro.');
-  assert.equal(detail, 'You used the 3 free tries on this computer.\nJoins PDFs into one new PDF.\n\nZovo Pro is USD 19 once, for life. It turns on Page tools and Highlights of all PDFs here, and the Pro tools of all 22 Zovo extensions, including Hex, DOCX, PDF, SQLite and PPTX. Everything that is free today stays free.');
+  // OFFER: the value line first, the tries of this tool by name, the other tools, free stays free (no count of extensions)
+  assert.equal(detail, 'One key turns on Pro in every Zovo extension, for life. USD 19 once.\n\nYou used the 3 free tries of Merge PDFs on this computer.\nJoins PDFs into one new PDF.\n\nIt also turns on Page tools and Highlights of all PDFs here. Everything that is free today stays free.');
+  assert.doesNotMatch(detail, /\b22\b|\b86\b|\b79\b/);
   assert.doesNotMatch(detail, /refund|How to buy|USD 69|USD 70|a month/i);
   const g = fakeVscode({ info: (msg, rest) => { if (rest[0] && rest[0].modal) detail = rest[0].detail; return undefined; } });
   await createLicense({ ...g, sku: 'hex-pro', name: 'Zovo' }).requirePro('Checksums', 'Computes CRC-32.');
@@ -504,14 +506,17 @@ test('CARD1 panel order with card_buy_url: Pay by card (USD 19), GitHub Sponsors
   const pro = mk(f, { cardBuyUrl: CARD, commandPrefix: 'hexViewer' });
   await pro.ready;
   assert.equal(pro.cardBuyUrl, CARD);
-  assert.deepEqual(pro.buttons(), ['Pay by card (USD 19)', 'Get Zovo Pro with GitHub Sponsors', 'Pay with PayPal', 'Enter a key']);
+  // OFFER: + Not now (tell us why), last, with the license Worker as card_buy_url
+  assert.deepEqual(pro.buttons(), ['Pay by card (USD 19)', 'Get Zovo Pro with GitHub Sponsors', 'Pay with PayPal', 'Enter a key', 'Not now (tell us why)']);
   assert.equal(await pro.requirePro('Checksums', { triesUsed: 3 }), false);
-  assert.deepEqual(box.buttons, ['Pay by card (USD 19)', 'Get Zovo Pro with GitHub Sponsors', 'Pay with PayPal', 'Enter a key']);
+  assert.deepEqual(box.buttons, ['Pay by card (USD 19)', 'Get Zovo Pro with GitHub Sponsors', 'Pay with PayPal', 'Enter a key', 'Not now (tell us why)']);
   assert.ok('hexViewer.payByCard' in f.log.commands);
   assert.equal(f.log.opened.length, 0); // nothing opens until a click
   // no PayPal link: the PayPal button goes, the rest keep their order
   const np = mk(fakeVscode(), { cardBuyUrl: CARD, paypalUrl: '' });
-  assert.deepEqual(np.buttons(), ['Pay by card (USD 19)', 'Get Zovo Pro with GitHub Sponsors', 'Enter a key']);
+  assert.deepEqual(np.buttons(), ['Pay by card (USD 19)', 'Get Zovo Pro with GitHub Sponsors', 'Enter a key', 'Not now (tell us why)']);
+  // a direct Stripe Payment Link cannot record a reason: no Not now
+  assert.ok(!mk(fakeVscode(), { cardBuyUrl: 'https://buy.stripe.com/test_eVq3cw2oagsgeklaYZ43S0Q' }).buttons().includes('Not now (tell us why)'));
   // empty or foreign card_buy_url: the EXEC14 panel, no card command
   for (const u of ['', 'https://evil.example/buy/zovo-pro', 'http://license.zovo.one/buy/zovo-pro', 'https://license.zovo.one/claim?x=1']) {
     const g = fakeVscode();
@@ -632,7 +637,7 @@ const refOf = (u) => new URL(u).searchParams.get('client_reference_id');
 const WORKER_HINT = 'VS Code will ask to open license.zovo.one, our Stripe checkout. Choose Open.';
 
 test('CARD2 getPro with card_buy_url: one pick, 4 rows in order, title + one hint line; nothing opens until a pick', async () => {
-  assert.equal(IDX.MODULE_VERSION, '2026-11-13.proinfo');
+  assert.equal(IDX.MODULE_VERSION, '2026-11-14.offer');
   const f = pickSpy(fakeVscode(), undefined);
   const pro = mk(f, { cardBuyUrl: CARD, commandPrefix: 'hexViewer' });
   await pro.ready;
@@ -729,18 +734,18 @@ test('CARD2 the Pro panel keeps its 4 buttons; the trust line ends the text; Spo
   const pro = mk(f, { cardBuyUrl: CARD });
   await pro.ready;
   assert.equal(await pro.requirePro('Checksums', { triesUsed: 3 }), false);
-  assert.deepEqual(box.buttons, ['Pay by card (USD 19)', 'Get Zovo Pro with GitHub Sponsors', 'Pay with PayPal', 'Enter a key']);
+  assert.deepEqual(box.buttons, ['Pay by card (USD 19)', 'Get Zovo Pro with GitHub Sponsors', 'Pay with PayPal', 'Enter a key', 'Not now (tell us why)']);
   assert.deepEqual(f.log.opened, ['https://github.com/sponsors/theluckystrike/sponsorships?tier_id=679878']);
   assert.equal(f.log.picks.length, 0);
   const d = pro.panelDetail('Checksums', { triesUsed: 3 });
-  assert.ok(d.endsWith('\n\n' + WORKER_HINT), d);
+  assert.ok(d.endsWith('\n\n' + WORKER_HINT + '\n' + IDX.SELLER_LINE), d); // OFFER: the seller line is last
   assert.equal(pro.trustHint(), WORKER_HINT);
   // a Stripe Payment Link in card_buy_url: the line names stripe.com
   const sl = pickSpy(fakeVscode(), undefined);
   const sp = mk(sl, { cardBuyUrl: 'https://buy.stripe.com/test_eVq3cw2oagsgeklaYZ43S0Q' });
   await sp.getPro('footer');
   assert.equal(sl.log.pickCalls[0].o.placeHolder, 'VS Code will ask to open stripe.com. Choose Open.');
-  assert.ok(sp.panelDetail('Checksums').endsWith('VS Code will ask to open stripe.com. Choose Open.'));
+  assert.ok(sp.panelDetail('Checksums').endsWith('VS Code will ask to open stripe.com. Choose Open.\n' + IDX.SELLER_LINE));
 });
 
 test('CARD2 without card_buy_url: getPro, payByCard and the panel are exactly CARD1/EXEC14 (no pick, no tag, no hint)', async () => {

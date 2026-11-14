@@ -79,7 +79,7 @@ const mk = (f, extra = {}) => IDX.createLicense({
 
 // ---- pure helpers ----
 test('PROINFO version and surfaces', () => {
-  assert.equal(IDX.MODULE_VERSION, '2026-11-13.proinfo');
+  assert.equal(IDX.MODULE_VERSION, '2026-11-14.offer');
   assert.equal(P.PROINFO_VERSION, '2026-11-13.proinfo');
   for (const s of ['toolbar', 'ctx', 'panel', 'title', 'status', 'pick', 'footer', 'palette']) assert.ok(IDX.SURFACES.includes(s), s);
   assert.equal(IDX.surfaceOf('pick'), 'pick');
@@ -116,11 +116,11 @@ test('toolsWithTries reads the listing tries store; triesText words', () => {
 test('renderHtml: the facts the buyer needs, two buttons, strict CSP, no remote content, escaped text', () => {
   const html = P.renderHtml({ product: 'Hex Viewer', tools: P.toolsWithTries(INFO, { get: () => ({ checksums: 2 }) }), nonce: 'abc123', trust: 'VS Code will ask to open license.zovo.one, our Stripe checkout. Choose Open.' });
   for (const want of [
-    'USD 19 once, all Zovo viewers, for life.',
+    'One key turns on Pro in every Zovo extension, for life. USD 19 once.',
     'Team: 5 seats USD 59.',
     'Pro tools in Hex Viewer',
     'Checksums of File', 'CRC-32, MD5 and SHA hashes', '1 free try left', 'Extract Strings', '3 free tries left',
-    'Your key shows on the Stripe success page.',
+    'Your key shows on the next page. Click Open in VS Code and Pro turns on.', 'Or click Copy key',
     'Zovo Pro: Enter a key',
     'Made by Zovo. The seller name on the card page is BeLikeNative.',
     '>Pay by card</button>', '>Other ways (GitHub Sponsors, PayPal)</button>',
@@ -222,19 +222,18 @@ test('Other ways: GitHub Sponsors, PayPal, team by card, Enter a key; no single-
   assert.deepEqual(d.log.picks[0], ['GitHub Sponsors', 'PayPal', 'Enter a key']);
 });
 
-test('the Pro panel card button and right-click runs open the info panel with their surface', async () => {
+test('OFFER: the Pro panel card button goes straight to the Worker link with its surface (no info tab)', async () => {
   const f = fakeVscode();
   f.log.modalAnswer = 'Pay by card (USD 19)';
   const pro = mk(f);
   await pro.ready;
   assert.equal(await pro.requirePro('Checksums of File', { detail: 'x', triesUsed: 3, surface: 'ctx' }), false);
-  assert.equal(f.log.panels.length, 1);
-  assert.deepEqual(f.log.opened, []);
-  await f.log.panels[0].send({ type: 'card' });
+  assert.equal(f.log.panels.length, 0, 'no info tab from the Pro panel');
+  assert.equal(f.log.opened.length, 1);
   assert.ok(refOfUrl(f.log.opened[0]).endsWith('_ctx_hex'));
   await pro.requirePro('Checksums of File', { triesUsed: 3 });
-  await f.log.panels[0].send({ type: 'card' });
   assert.ok(refOfUrl(f.log.opened[1]).endsWith('_panel_hex'));
+  assert.equal(f.log.panels.length, 0);
 });
 
 test('payByCard command stays direct (no panel) and tagged with the listing; enterKey command exists', async () => {

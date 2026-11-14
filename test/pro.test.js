@@ -88,8 +88,8 @@ test('4th use: one dialog that names USD 19; Escape (false) costs nothing and ru
   const { createLicense } = require('../src/license');
   const real = createLicense({ vscode: { window: {}, commands: { registerCommand: () => ({ dispose() {} }) } }, context: { subscriptions: [], secrets: { get: async () => undefined, onDidChange: () => ({ dispose() {} }) }, globalState: { get: () => undefined, update: async () => {} } }, sku: 'sqlite-pro', name: 'Zovo', product: 'SQLite Editor', proTools: ['Compare databases', 'ER diagram and schema document', 'Export all tables'] });
   const text = real.panelDetail('ER diagram and schema document', lic.asked[0][1]);
-  assert.match(text, /^You used the 3 free tries on this computer\./);
-  assert.match(text, /USD 19 once, for life\. It turns on Compare databases and Export all tables here/);
+  assert.match(text, /^One key turns on Pro in every Zovo extension, for life\. USD 19 once\.\n\nYou used the 3 free tries of ER diagram and schema document on this computer\./); // OFFERAPPLY: value line first
+  assert.match(text, /It also turns on Compare databases here\./); // OFFER: tools with a tries line are not named again
   assert.deepEqual(ctx.store.get(TRIES_KEY), { erd: 3 }, 'Escape did not change the count');
   lic.setAnswer(true); // unlocked in the dialog
   lic.pro = true;
@@ -125,7 +125,7 @@ test('showProFeatures=false hides the Pro UI unless licensed; the change applies
 });
 
 test('package.json: Pro commands and license commands follow proVisible; settings; name, id and engine kept', () => {
-  assert.equal(pkg.version, '0.4.6'); // 0.4.6 (CYCLE3); 0.4.5 (CYCLE2A)
+  assert.equal(pkg.version, '0.4.7'); // 0.4.7 (OFFERAPPLY); 0.4.6 (CYCLE3); 0.4.5 (CYCLE2A)
   assert.equal(pkg.name, 'sqlite-table-viewer');
   assert.equal(pkg.publisher, 'zovo');
   assert.equal(pkg.displayName, 'SQLite Viewer & Editor, SQLite3 Database Browser'); // RANK14 rename, live in 0.4.2

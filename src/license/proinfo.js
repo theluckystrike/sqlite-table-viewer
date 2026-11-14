@@ -15,7 +15,7 @@
 //   CARD2 tag <install id>_<surface> stays.
 // Pure helpers are exported for the unit tests (test/proinfo.test.js).
 
-const PROINFO_VERSION = '2026-11-13.proinfo';
+const PROINFO_VERSION = '2026-11-13.proinfo'; // unchanged API; OFFER (2026-11-14) changed only the English price and key steps
 const VIEW_TYPE = 'zovoProInfo';
 const LISTING_RE = /^[a-z0-9]{1,16}$/;
 const REF_RE = /^[A-Za-z0-9_-]{1,199}$/;
@@ -66,13 +66,13 @@ function toolsWithTries(info, globalState, proTools = [], maximum = 3) {
 const slav = (n, one, few, many) => (n === 1 ? one : n >= 2 && n <= 4 ? few : many);
 const STRINGS = {
   en: {
-    price: (P) => `USD ${P.one} once, all Zovo viewers, for life.`,
+    price: (P) => `One key turns on Pro in every Zovo extension, for life. USD ${P.one} once.`, // OFFER: WHY1 value line
     team: (P) => `Team: ${P.seats} seats USD ${P.team}. Everything that is free today stays free.`,
     toolsHead: 'Pro tools in {p}', toolsNone: 'The tools marked Pro in this extension.',
     keyHead: 'How the key arrives',
     step1: 'Pay on the Stripe card page. No account needed.',
-    step2: 'Your key shows on the Stripe success page. Click Copy key.',
-    step3: 'Back in VS Code, run {c} from the Command Palette. The key turns Pro on in every Zovo extension on this computer.',
+    step2: 'Your key shows on the next page. Click Open in VS Code and Pro turns on.',
+    step3: 'Or click Copy key, then run {c} from the Command Palette. The key turns Pro on in every Zovo extension on this computer.',
     keyNoCard: 'After you pay, run {c} from the Command Palette and paste your key.',
     whoHead: 'Who you pay', seller: (S) => `Made by Zovo. The seller name on the card page is ${S}.`,
     card: 'Pay by card', other: 'Other ways (GitHub Sponsors, PayPal)',
@@ -227,15 +227,16 @@ function renderHtml({ product = 'this extension', tools = [], price = { one: 19,
   const keySteps = cardOn
     ? `<ol><li>${fill(T.step1)}</li><li>${fill(T.step2)}</li><li>${fill(T.step3)}</li></ol>`
     : `<p>${fill(T.keyNoCard)}</p>`;
+  // OFFER (WHY1, 12:45 note): the buttons come right under the price, so Pay is above the fold at 1400x900.
   const body = `<h1>Zovo Pro</h1>`
     + `<p class="price">${esc(T.price(P))}</p>`
     + `<p class="mut">${esc(T.team(P))}</p>`
-    + toolsBlock
-    + `<h2>${fill(T.keyHead)}</h2>${keySteps}`
-    + `<h2>${fill(T.whoHead)}</h2><p>${esc(T.seller(SELLER))}</p>`
     + `<div class="btns">${cardOn ? `<button class="pri" id="card" type="button">${esc(T.card)}</button>` : ''}`
     + `<button class="${cardOn ? 'sec' : 'pri'}" id="other" type="button">${esc(T.other)}</button></div>`
-    + (trust ? `<p class="mut">${esc(trust)}</p>` : '');
+    + (trust ? `<p class="mut">${esc(trust)}</p>` : '')
+    + toolsBlock
+    + `<h2>${fill(T.keyHead)}</h2>${keySteps}`
+    + `<h2>${fill(T.whoHead)}</h2><p>${esc(T.seller(SELLER))}</p>`;
   const script = `(function(){const api=acquireVsCodeApi();for(const id of ['card','other']){const b=document.getElementById(id);`
     + `if(b)b.addEventListener('click',function(){api.postMessage({type:id});});}})();`;
   return `<!DOCTYPE html><html lang="${esc(L === 'zh' ? 'zh-Hans' : L)}"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${esc(csp)}">`

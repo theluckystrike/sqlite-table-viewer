@@ -94,7 +94,7 @@ function createPro({ vscode, context, enabled = PRO_ENABLED, license, tries = FR
       if (licensed()) return lic.requirePro(t.name, withSurface({ detail: t.detail })); // refreshes a monthly sponsorship when it is due; no dialog
       if (used(tool) < tries) return true;
       // EXEC14: the shared module (buy path v2) adds the price, the other Pro tools, the count and "stays free".
-      return lic.requirePro(t.name, withSurface({ detail: t.detail, triesUsed: tries })); // REACH1: _toolbar/_ctx on the card link
+      return lic.requirePro(t.name, withSurface({ detail: t.detail, triesUsed: tries, toolId: tool })); // OFFER: toolId = proinfo tool id // REACH1: _toolbar/_ctx on the card link
     },
     /** The tool wrote its files: use one free try (nothing when Pro is unlocked). Returns the tries left. */
     async spend(tool) {

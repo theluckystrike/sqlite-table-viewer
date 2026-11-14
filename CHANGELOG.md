@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.7 (2026-11-14)
+
+- After paying by card, "Open in VS Code" on the license page turns Zovo Pro on here in one click, with one message. VS Code asks first whether SQLite Editor may open the link. A link with a broken or wrong key changes nothing and shows one error. "Copy key" and "Enter a key" still work.
+- The window of a Pro tool with no free tries left starts with one line on what Zovo Pro is (one key, every Zovo extension, for life, USD 19 once), shows how many free tries you used of each other Pro tool ("1 of 3 free tries used"), and ends with the name the card page shows (BeLikeNative, our payments account).
+- Its "Pay by card (USD 19)" button now opens the Zovo Pro page on license.zovo.one at once. "Get Zovo Pro" elsewhere still opens the Zovo Pro tab first; its "Pay by card" button now sits right under the price.
+- New button in that window only: "Not now (tell us why)". It opens a page where you can pick a reason in one click. Cancel still just closes the window.
+- The Zovo Pro page opens in your VS Code display language when it has that language.
+- Prices and free features are unchanged. Nothing new shows on open.
+
 ## 0.4.6 (2026-11-13)
 
 - "Get Zovo Pro" now opens a short "Zovo Pro" tab in VS Code first, before any web page. It lists the Pro tools of this extension with one line each and the free tries you have left, the price and the team price, how the key arrives, and who sells it. "Pay by card" and "Other ways (GitHub Sponsors, PayPal)" are on that tab. It opens only when you click Get Zovo Pro, never by itself.
