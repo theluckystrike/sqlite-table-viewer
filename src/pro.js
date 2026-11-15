@@ -1,5 +1,5 @@
 'use strict';
-// Zovo Pro for SQLite Editor (0.4.0). Three new Pro tools: compare two databases (schema and rows, a Markdown
+// Zovo Pro for SQLite Editor (0.4.0; 0.4.9 adds Run SQL from .sql files and Follow foreign keys). Three new Pro tools: compare two databases (schema and rows, a Markdown
 // report and a SQL sync script that is never run here), ER diagram and schema document (SVG, Mermaid, Markdown),
 // and export every table in one go (an Excel workbook or one CSV file per table).
 //
@@ -34,6 +34,9 @@ const TOOLS = {
   compare: { name: 'Compare databases', detail: 'Compares the tables, columns, indexes, views, triggers and rows of two SQLite databases and writes a Markdown report and a SQL script that makes the second one match the first.' },
   erd: { name: 'ER diagram and schema document', detail: 'Writes an ER diagram (SVG and Mermaid) and a Markdown document of every table, column, key, index and trigger.' },
   exportAll: { name: 'Export all tables', detail: 'Writes every table to one Excel workbook (one sheet per table) or to one CSV file per table.' },
+  // PROVAL3 (0.4.9): the two most-asked missing features of SQLite tools (out/PROVAL3-demand-sqlite.md #3 and #10).
+  sqlFiles: { name: 'Run SQL from .sql files', detail: 'Runs the statement under the cursor, the selection or the whole .sql file on a SQLite database you pick, asks for :name and ? parameters, shows the result sets in the grid and completes table and column names.' },
+  fkNav: { name: 'Follow foreign keys', detail: 'Jumps from a key to its parent row, lists the rows in other tables that point to a row, and goes back.' },
 };
 
 const PRICE_LINE = 'Zovo Pro is USD 19 once and unlocks the Pro tools in every Zovo extension. Everything that was free stays free: opening, editing, Save, the SQL box, CSV import and export of the rows in view.';

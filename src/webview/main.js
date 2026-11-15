@@ -21,6 +21,7 @@ const S = {
   cache: new Map(), pending: new Map(), reqId: 1, anchor: null, focus: null, dragging: false,
   tab: 'data', error: '', warnings: [], history: [], cellOpen: false, schema: null, timing: '',
   wal: null, autoReload: true, changed: false,
+  fk: null, nav: 0, pins: null, results: null, pro: { visible: false, licensed: false }, // PROVAL3
 };
 
 function el(tag, cls, text) {
@@ -73,7 +74,21 @@ btnPro.hidden = true;
 const proBadge = el('span', 'probadge', 'PRO');
 btnPro.append(proBadge);
 btnPro.addEventListener('click', () => vscode.postMessage({ type: 'proTools' }));
-toolbar.append(title, roBadge, stats, spacer, tabs, search, btnReload, btnLive, copyAs, btnExport, btnPro);
+// PROVAL3 (0.4.9): foreign key jumps (Zovo Pro; Back is free). Shown on tables that have keys, with Pro features on.
+const navGroup = el('span', 'navgroup');
+const btnBack = el('button', 'btn', '← Back');
+btnBack.title = 'Back to the view before the last foreign key jump';
+btnBack.hidden = true;
+const btnParent = el('button', 'btn protools', 'Parent row');
+const parentBadge = el('span', 'probadge', 'PRO');
+btnParent.append(parentBadge);
+btnParent.hidden = true;
+const btnChildren = el('button', 'btn protools', 'Rows that point here');
+const childBadge = el('span', 'probadge', 'PRO');
+btnChildren.append(childBadge);
+btnChildren.hidden = true;
+navGroup.append(btnBack, btnParent, btnChildren);
+toolbar.append(title, roBadge, stats, navGroup, spacer, tabs, search, btnReload, btnLive, copyAs, btnExport, btnPro);
 btnReload.addEventListener('click', () => { flash('Reloading…', true); vscode.postMessage({ type: 'reload' }); });
 btnLive.addEventListener('click', () => vscode.postMessage({ type: 'setAutoReload', on: !S.autoReload }));
 function renderLive() {
@@ -105,6 +120,18 @@ const sqlMsg = el('span', 'sqlmsg');
 sqlRow.append(sqlRun, sqlHist, sqlMsg);
 sqlBar.append(sqlInput, sqlRow);
 
+// PROVAL3: the result sets of a .sql file run, and the key a foreign key jump is showing
+const resultsBar = el('div', 'resultsbar');
+resultsBar.hidden = true;
+const pinBar = el('div', 'banner info pinbar');
+pinBar.hidden = true;
+const pinText = el('span');
+const pinAll = el('button', 'link', 'Show all rows');
+pinAll.addEventListener('click', () => vscode.postMessage({ type: 'fkUnpin' }));
+const pinBack = el('button', 'link', 'Back');
+pinBack.addEventListener('click', () => vscode.postMessage({ type: 'fkBack' }));
+pinBar.append(pinText, pinAll, pinBack);
+
 const schemaPanel = el('div', 'schema');
 schemaPanel.hidden = true;
 
@@ -127,7 +154,7 @@ let fitHex = () => {};
 if (typeof ResizeObserver === 'function') new ResizeObserver(() => fitHex()).observe(cellPanel);
 const empty = el('div', 'empty');
 empty.hidden = true;
-content.append(sqlBar, schemaPanel, gridWrap, empty);
+content.append(sqlBar, resultsBar, pinBar, schemaPanel, gridWrap, empty);
 
 const status = el('div', 'status');
 const statusLeft = el('span', 'left');
@@ -238,6 +265,12 @@ function renderSchema(s) {
 }
 
 // ---------- header ----------
+/** PROVAL3: the parent of a foreign key column of the table in view, like "customers(id)", or ''. */
+function fkOf(col) { return S.source && S.source.kind === 'table' && S.fk && S.fk.cols ? S.fk.cols[col.name] || '' : ''; }
+function typeLabel(c, forWidth) {
+  const t = forWidth ? (c.declared || (c.type === 'any' ? '' : c.type)) : (c.declared || c.type);
+  return t + (c.pk ? ' · PK' : '') + (fkOf(c) ? ' · FK' : '');
+}
 function totalWidth() { return GUTTER_W + S.widths.reduce((a, b) => a + b, 0); }
 
 function buildHeader() {
@@ -255,11 +288,12 @@ function buildHeader() {
     h.style.width = S.widths[c] + 'px';
     h.dataset.col = String(c);
     const name = el('span', 'hname', col.name);
-    const type = el('span', 'htype t-' + col.type, (col.declared || col.type) + (col.pk ? ' · PK' : ''));
-    type.hidden = !col.declared && col.type === 'any' && !col.pk;
+    const fkTo = fkOf(col);
+    const type = el('span', 'htype t-' + col.type, typeLabel(col));
+    type.hidden = !col.declared && col.type === 'any' && !col.pk && !fkTo;
     const arrow = el('span', 'sort');
     if (S.sort && S.sort.col === c) arrow.textContent = S.sort.dir === 'asc' ? '▲' : '▼';
-    h.title = `${col.name}\n${col.declared || 'no declared type'}${col.pk ? '\nprimary key' : ''}${S.canFilter ? '\nClick to sort' : ''}`;
+    h.title = `${col.name}\n${col.declared || 'no declared type'}${col.pk ? '\nprimary key' : ''}${fkTo ? `\nforeign key to ${fkTo}` : ''}${S.canFilter ? '\nClick to sort' : ''}`;
     const grip = el('span', 'grip');
     grip.addEventListener('mousedown', e => startResize(e, c));
     h.append(name, type, arrow, grip);
@@ -636,6 +670,110 @@ function updateStatus() {
   const has = S.columns.length > 0;
   copyAs.disabled = btnExport.disabled = !has;
   search.disabled = !S.canFilter || !has;
+  renderNav();
+  sendFocus();
+}
+
+// ---------- PROVAL3: foreign keys and .sql file runs ----------
+let focusSent = '';
+let focusTimer = null;
+/** The host keeps the selected cell, for "Follow Foreign Keys" from the Pro tools row, the status bar or the palette. */
+function sendFocus() {
+  const k = S.focus ? `${S.focus.r}:${S.focus.c}:${S.version}` : '';
+  if (k === focusSent) return;
+  focusSent = k;
+  clearTimeout(focusTimer);
+  focusTimer = setTimeout(() => vscode.postMessage(S.focus ? { type: 'focus', row: S.focus.r, col: S.focus.c, version: S.version } : { type: 'focus', row: null }), 120);
+}
+
+function fkState() {
+  const fk = S.source && S.source.kind === 'table' ? S.fk : null;
+  const col = fk && S.focus ? S.columns[S.focus.c] : null;
+  return { fk, parentOf: col && fk.cols[col.name] ? fk.cols[col.name] : '', hasKeys: !!fk && Object.keys(fk.cols).length > 0, referenced: !!fk && fk.referenced > 0 };
+}
+
+function renderNav() {
+  const f = fkState();
+  const pro = S.pro.visible;
+  const tag = S.pro.licensed ? 'Zovo Pro' : 'Zovo Pro tool';
+  btnBack.hidden = !S.nav;
+  btnParent.hidden = !pro || !f.hasKeys;
+  btnParent.disabled = !f.parentOf;
+  btnParent.title = f.parentOf ? `Open the row in ${f.parentOf} that this key points to (${tag})` : 'Click a cell in a key column (marked FK) to open the row it points to';
+  btnChildren.hidden = !pro || !f.referenced;
+  btnChildren.disabled = !S.focus;
+  btnChildren.title = f.referenced ? `List the rows in ${f.fk.refTables.join(', ')} that point to the selected row (${tag})` : '';
+  parentBadge.hidden = childBadge.hidden = !!S.pro.licensed;
+  const pins = S.source && S.source.kind === 'table' && S.pins && S.pins.length ? S.pins : null;
+  pinBar.hidden = !pins;
+  if (pins) {
+    pinText.textContent = `${S.source.name}: rows where ${pins.map(p => `${p.column} = ${p.value}`).join(' and ')} (a foreign key)`;
+    pinBack.hidden = !S.nav;
+  }
+}
+
+function fkGo(kind) {
+  if (!S.focus) { flash('Click a cell first.'); return; }
+  vscode.postMessage({ type: kind === 'parent' ? 'fkParent' : 'fkChildren', row: S.focus.r, col: S.focus.c, version: S.version });
+}
+btnParent.addEventListener('click', () => fkGo('parent'));
+btnChildren.addEventListener('click', () => fkGo('children'));
+btnBack.addEventListener('click', () => vscode.postMessage({ type: 'fkBack' }));
+
+const ctxMenu = el('div', 'ctxmenu');
+ctxMenu.hidden = true;
+document.body.append(ctxMenu);
+const hideMenu = () => { ctxMenu.hidden = true; };
+body.addEventListener('contextmenu', e => {
+  const hit = cellAt(e.clientX, e.clientY);
+  if (!hit) return;
+  if (!M.inSel(currentSel(), hit.r, hit.c) || hit.gutter) { S.anchor = S.focus = { r: hit.r, c: hit.c }; render(); updateStatus(); }
+  const f = fkState();
+  const items = [];
+  if (S.pro.visible && f.parentOf && !hit.gutter) items.push([`Open parent row in ${f.parentOf}`, () => fkGo('parent')]);
+  if (S.pro.visible && f.referenced) items.push(['Rows that point here…', () => fkGo('children')]);
+  if (S.nav) items.push(['Back', () => vscode.postMessage({ type: 'fkBack' })]);
+  if (!items.length) return;
+  e.preventDefault();
+  ctxMenu.textContent = '';
+  for (const [label, run] of items) {
+    const b = el('button', 'ctxitem', label);
+    b.addEventListener('click', () => { hideMenu(); run(); });
+    ctxMenu.append(b);
+  }
+  ctxMenu.hidden = false;
+  const w = ctxMenu.offsetWidth;
+  const h = ctxMenu.offsetHeight;
+  ctxMenu.style.left = Math.max(0, Math.min(e.clientX, window.innerWidth - w - 4)) + 'px';
+  ctxMenu.style.top = Math.max(0, Math.min(e.clientY, window.innerHeight - h - 4)) + 'px';
+});
+document.addEventListener('mousedown', e => { if (!ctxMenu.hidden && !ctxMenu.contains(e.target)) hideMenu(); }, true);
+window.addEventListener('keydown', e => { if (e.key === 'Escape') hideMenu(); });
+window.addEventListener('blur', hideMenu);
+
+function plural(n, one, many) { return `${fmtN(n)} ${n === 1 ? one : many}`; }
+function renderResults() {
+  const r = S.results;
+  resultsBar.textContent = '';
+  resultsBar.hidden = !r || !r.summary;
+  if (resultsBar.hidden) return;
+  resultsBar.append(el('span', 'rlabel', r.file ? `${r.file}:` : 'SQL file:'));
+  r.items.forEach((it, i) => {
+    const b = el('button', 'btn rbtn' + (i === r.active ? ' on' : ''), `${i + 1}. ${it.label}`);
+    b.title = `Line ${it.line + 1}: ${plural(it.rows, 'row', 'rows')}${it.more ? ' (the first 100,000)' : ''}. Click to show this result.`;
+    b.addEventListener('click', () => vscode.postMessage({ type: 'showResult', index: i }));
+    resultsBar.append(b);
+  });
+  const s = r.summary;
+  const parts = [`${plural(s.ran, 'statement', 'statements')} in ${fmtN(s.ms)} ms`];
+  if (s.staged) parts.push(`${plural(s.staged, 'change', 'changes')} staged (${plural(s.changes, 'row', 'rows')}); Save writes ${s.staged === 1 ? 'it' : 'them'}`);
+  if (s.skipped) parts.push('BEGIN and COMMIT skipped');
+  if (!s.ok) parts.push('stopped at an error');
+  resultsBar.append(el('span', 'rsum' + (s.ok ? '' : ' err'), parts.join(' · ')));
+  const x = el('button', 'btn close', '×');
+  x.title = 'Close this bar (the grid keeps the result)';
+  x.addEventListener('click', () => vscode.postMessage({ type: 'closeResults' }));
+  resultsBar.append(x);
 }
 
 function renderBanners() {
@@ -685,7 +823,9 @@ window.addEventListener('message', ev => {
     case 'pro':
       btnPro.hidden = !msg.visible || msg.local === false;
       proBadge.hidden = !!msg.licensed;
-      btnPro.title = msg.licensed ? 'Compare with another database, ER diagram and schema document, export all tables (Zovo Pro)' : 'Compare with another database, ER diagram and schema document, export all tables (Zovo Pro, 1 free try each)';
+      btnPro.title = msg.licensed ? 'Compare with another database, ER diagram and schema document, export all tables, run a .sql file, follow foreign keys (Zovo Pro)' : 'Compare with another database, ER diagram and schema document, export all tables, run a .sql file, follow foreign keys (Zovo Pro, 1 free try each)';
+      S.pro = { visible: !!msg.visible, licensed: !!msg.licensed };
+      renderNav();
       break;
     case 'history':
       S.history = msg.history;
@@ -730,7 +870,7 @@ window.addEventListener('message', ev => {
       renderSide();
       showEmpty();
       const pick = msg.tables.find(t => !t.system) || msg.tables[0] || msg.views[0];
-      if (first && !S.source && pick) vscode.postMessage({ type: 'openTable', name: pick.name });
+      if (first && !S.source && pick) vscode.postMessage({ type: 'openTable', name: pick.name, auto: true });
       break;
     }
     case 'meta': {
@@ -740,6 +880,10 @@ window.addEventListener('message', ev => {
       S.version = msg.version;
       S.source = msg.source;
       S.columns = msg.columns;
+      S.fk = msg.fk || null;
+      S.nav = msg.nav || 0;
+      S.pins = msg.pins || null;
+      if (msg.results !== undefined) S.results = msg.results;
       S.canFilter = msg.canFilter;
       S.sort = msg.sort;
       S.filters = M.filtersFromMeta(msg.filters);
@@ -748,7 +892,7 @@ window.addEventListener('message', ev => {
       S.cache.clear();
       S.pending.clear();
       if (!scroll) S.anchor = S.focus = null;
-      S.widths = scroll ? scroll.widths : S.columns.map(c => M.autoWidth(c.name, (c.declared || (c.type === 'any' ? '' : c.type)) + (c.pk ? ' · PK' : ''), []));
+      S.widths = scroll ? scroll.widths : S.columns.map(c => M.autoWidth(c.name, typeLabel(c, true), []));
       S.autoSized = !!scroll;
       rowPool.length = 0;
       body.textContent = '';
@@ -770,8 +914,24 @@ window.addEventListener('message', ev => {
         if (S.cellOpen) requestCell();
         schedule();
       }
+      if (msg.navFocus && S.rowCount) { // PROVAL3: after a jump, the row the key leads to; after Back, the row before
+        const f = { r: Math.min(S.rowCount - 1, msg.navFocus.r), c: Math.min(S.columns.length - 1, msg.navFocus.c || 0) };
+        S.anchor = { ...f };
+        S.focus = f;
+        ensureVisible(f.r);
+        ensureColVisible(f.c);
+        render();
+        updateStatus();
+        grid.focus();
+      }
+      renderResults();
+      renderNav();
       break;
     }
+    case 'results':
+      S.results = msg.results;
+      renderResults();
+      break;
     case 'rows': {
       const p = S.pending.get(msg.reqId);
       S.pending.delete(msg.reqId);
@@ -780,7 +940,7 @@ window.addEventListener('message', ev => {
       if (S.cache.size > 60) S.cache.delete(S.cache.keys().next().value);
       if (!S.autoSized && msg.rows.length) {
         S.autoSized = true;
-        S.widths = S.columns.map((c, i) => M.autoWidth(c.name, (c.declared || (c.type === 'any' ? '' : c.type)) + (c.pk ? ' · PK' : ''), msg.rows.slice(0, 100).map(r => C.display(r.cells[i]).text)));
+        S.widths = S.columns.map((c, i) => M.autoWidth(c.name, typeLabel(c, true), msg.rows.slice(0, 100).map(r => C.display(r.cells[i]).text)));
         buildHeader();
         applyWidths();
         return;

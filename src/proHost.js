@@ -162,8 +162,13 @@ function createProTools({ vscode, pro, extensionPath }) {
       { id: 'erd', label: '$(type-hierarchy) ER diagram and schema document…', description: left('erd'), detail: 'SVG and Mermaid diagram of tables and foreign keys, and a Markdown document of every table.' },
       { id: 'exportAll', label: '$(table) Export all tables…', description: left('exportAll'), detail: 'One Excel workbook with a sheet per table, or one CSV file per table.' },
     ];
+    // PROVAL3 (0.4.9): two more tools, wired in by extension.js (src/sqlFiles.js, src/fkNav.js)
+    const more = api.more || {};
+    if (more.sqlFiles) items.push({ id: 'sqlFiles', label: '$(play) Run a .sql file on this database…', description: left('sqlFiles'), detail: 'Runs the statements of a .sql file with parameters; the results show in this grid.' });
+    if (more.fkNav) items.push({ id: 'fkNav', label: '$(references) Follow foreign keys from the selected cell…', description: left('fkNav'), detail: 'The parent row of a key, or the rows in other tables that point to this row. Back returns.' });
     const p = await vscode.window.showQuickPick(items, { title: 'SQLite Editor Pro tools', placeHolder: 'Pick a tool' });
     if (!p) return false;
+    if (more[p.id]) return more[p.id](arg);
     return ({ compare, erd, exportAll })[p.id](arg);
   }
 
@@ -176,7 +181,8 @@ function createProTools({ vscode, pro, extensionPath }) {
     );
   }
 
-  return { pick, compare, erd, exportAll, register, resolveDb };
+  const api = { pick, compare, erd, exportAll, register, resolveDb, more: null };
+  return api;
 }
 
 module.exports = { createProTools };

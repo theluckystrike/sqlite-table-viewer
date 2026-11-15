@@ -8,7 +8,7 @@ Open a .db or .sqlite file in VS Code as a table, then edit cells, run SQL or im
 - SQL, views, indexes and triggers, and a live reload from the -wal file.
 - 1,000,000 CSV rows import in about 2 seconds.
 
-Zovo Pro is USD 19 once and turns on the Pro tools in every Zovo extension on your computer. Here it adds database compare with a sync script, ER diagrams and export of every table at once, with 1 free try each. Pay by card, no account needed ([what is free and what is Pro](#free-and-zovo-pro)).
+Zovo Pro is USD 19 once and turns on the Pro tools in every Zovo extension on your computer. Here it adds database compare with a sync script, ER diagrams, export of every table at once, running statements from your .sql files with parameters, and following foreign keys from row to row, with 1 free try each. Pay by card, no account needed ([what is free and what is Pro](#free-and-zovo-pro)).
 
 ## More about it
 
@@ -90,19 +90,21 @@ People who use SQLite tools in VS Code have reported these problems. The right c
 
 Everything in the sections above is free and stays free: opening, reading, the SQL tab, editing cells and rows, Save with a backup, CSV and TSV import with column transforms, the table tools, and export of the rows in view. There is no trial timer and no license banner, and nothing about Pro shows when a database opens.
 
-Zovo Pro is USD 19 once and unlocks the Pro tools in every Zovo extension. It adds three tools for work across a whole database. Each one can be used once for free on each computer. The try counts only when the tool wrote its files; Escape or an error costs nothing. After that, starting the tool shows one dialog with Pay by card (USD 19, no account) first, then GitHub Sponsors (the "$19 one time" tier), Pay with PayPal (you get a license key) and Enter a key. Turn Pro on once: the other Zovo extensions on the same computer read it from `~/.zovo/pro.json` (readable only by you; the key, or your GitHub login and tier, never a token) and are Pro too, with no second sign-in or paste.
+Zovo Pro is USD 19 once and unlocks the Pro tools in every Zovo extension. It adds five tools for work across a whole database. Each one can be used once for free on each computer. The try counts only when the tool finished its work (it wrote its files, showed the results of a .sql run, or opened the rows of a key); Escape, Cancel or an error costs nothing. Every later use asks again, in any file or tab. After that, starting the tool shows one dialog with Pay by card (USD 19, no account) first, then GitHub Sponsors (the "$19 one time" tier), Pay with PayPal (you get a license key) and Enter a key. Turn Pro on once: the other Zovo extensions on the same computer read it from `~/.zovo/pro.json` (readable only by you; the key, or your GitHub login and tier, never a token) and are Pro too, with no second sign-in or paste.
 
 "Zovo Pro, USD 19" links and "Zovo Pro: Get Zovo Pro" in the Command Palette open one short list: "Pay by card, USD 19, no account" comes first, then GitHub Sponsors, PayPal and "Enter a key". VS Code asks once before it opens the card checkout; choose Open. After you pay, the page shows your license key (it starts with `ZOVO1.`). Paste it with "Zovo Pro: Enter Zovo Pro license key".
 
-Start them from the DB tools button (with a small PRO badge) in the editor, the small "Pro tools" row under the toolbar (it shows the free try left for each tool; × hides it until VS Code restarts), the Command Palette, or a right-click on a database file in the Explorer: "Zovo Pro: Compare SQLite Databases", "Zovo Pro: ER Diagram of the Database" and "Zovo Pro: Export All Tables to Excel or CSV".
+Start them from the DB tools button (with a small PRO badge) in the editor, the small "Pro tools" row under the toolbar (it shows the free try left for each tool; × hides it until VS Code restarts), the Command Palette, or a right-click on a database file in the Explorer: "Zovo Pro: Compare SQLite Databases", "Zovo Pro: ER Diagram of the Database", "Zovo Pro: Export All Tables to Excel or CSV" and "Zovo Pro: Run .sql Files on the Database". In a .sql file, use "Run on <database>" above a statement, or "Run SQL Statement on a SQLite Database (Pro)" and "Run SQL File on a SQLite Database (Pro)" in the Command Palette and the editor's right-click menu. For foreign keys, use the Parent row and Rows that point here buttons in the viewer, a right-click on a cell, or "Follow Foreign Keys from the Selected Cell (Pro)".
 
 | Pro tool | What you get |
 |---|---|
 | Compare SQLite Databases (Pro) | Tables, columns, indexes, views, triggers and rows of two SQLite files, with rows matched by primary key (or rowid). A Markdown report with counts and the first differences of each table, and `a-vs-b-sync.sql`, a script that makes the second database match the first. The script is opened in an editor and never run for you. |
 | ER Diagram of a SQLite Database (Pro) | `name-er.svg` (tables, columns, keys and a line for each foreign key), `name-er.mmd` (Mermaid `erDiagram`, renders on GitHub) and `name-schema.md` with every table, column, key, index, trigger and view. |
 | Export All SQLite Tables to Excel or CSV (Pro) | One Excel workbook with a sheet per table (bold, frozen header row), or a folder with one CSV file per table. |
+| Run SQL from .sql files (Pro) | Run the statement under the cursor, the selection or the whole file on a database you pick once per .sql file. `:name`, `@name`, `$name`, `?` and `?3` parameters are asked in an input box and remember the last value. Each SELECT becomes a result set in the grid, and a bar above it switches between them. INSERT, UPDATE and DDL run only after Enable editing, as staged changes with Undo, and BEGIN and COMMIT lines are skipped. After a run, table and column names complete in that .sql file. One run is one use. |
+| Follow foreign keys (Pro) | From a cell in a key column (marked FK in the header), open the row it points to. From any row, list the rows in other tables that point to it, with counts, and open them. Keys match exactly (text, 64-bit integers, several columns). Back returns to the row you came from, and "Show all rows" drops the key filter; both are free. One jump is one use. |
 
-The setting `sqliteTableViewer.showProFeatures` set to `false` hides the button and the Pro commands. Both databases are only read; the tools never write to a database file.
+The setting `sqliteTableViewer.showProFeatures` set to `false` hides the button and the Pro commands. Compare, ER Diagram, Export and Follow foreign keys only read the database. A .sql run changes data only after you turn on editing, and nothing reaches the file before Save. The SQL tab in the viewer stays free and works as before.
 
 ## Large files
 
@@ -126,6 +128,7 @@ The Schema tab shows columns, keys, foreign keys and the CREATE statements. The 
 | `sqliteTableViewer.editMaxFileSizeMB` | `256` | Larger files open read-only; Enable editing says why |
 | `sqliteTableViewer.backupLocation` | `nextToFile` | `nextToFile` or `homeFolder` (`~/.zovo-sqlite-backups`) |
 | `sqliteTableViewer.enforceForeignKeys` | `true` | While editing, `PRAGMA foreign_keys = ON`, and Save checks every foreign key |
+| `sqliteTableViewer.sqlFileCodeLens` | `true` | In .sql files, "Pick a SQLite database to run this file on" at the top and "Run on <database>" above each statement (Pro tool). `false` hides them; the commands still work |
 | `sqliteTableViewer.copyMaxRows` | `100000` | Most rows copied to the clipboard at once |
 | `sqliteTableViewer.exportMaxRows` | `1000000` | Most rows written to one export |
 | `sqliteTableViewer.autoReload` | `true` | Reload when the database or its `-wal` file changes (not while editing) |

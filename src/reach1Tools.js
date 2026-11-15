@@ -9,5 +9,9 @@ const TOOLS = [
   { id: 'compare', title: 'Compare SQLite Databases', ctx: 'sqliteTableViewer.compareDatabases', view: 'sqliteTableViewer.compareDatabases', menu: { replace: 'sqliteTableViewer.proTools' } },
   { id: 'erd', title: 'ER Diagram of the Database', ctx: 'sqliteTableViewer.erDiagram', view: 'sqliteTableViewer.erDiagram', menu: { when: DB_WHEN, group: 'navigation@24' } },
   { id: 'exportAll', title: 'Export All Tables to Excel or CSV', ctx: 'sqliteTableViewer.exportAllTables', view: 'sqliteTableViewer.exportAllTables', menu: { when: DB_WHEN, group: 'navigation@25' } },
+  // PROVAL3 (0.4.9): from the row or the Explorer, pick a .sql file and run it on this database.
+  { id: 'sqlFiles', title: 'Run .sql Files on the Database', ctx: 'sqliteTableViewer.runSqlFileOnDatabase', view: 'sqliteTableViewer.runSqlFileOnDatabase', menu: { when: DB_WHEN, group: 'navigation@26' } },
+  // PROVAL3: needs a selected cell in the open viewer, so it is in the row (and the Pro pick), not the Explorer.
+  { id: 'fkNav', title: 'Follow Foreign Keys', view: 'sqliteTableViewer.followForeignKeys', menu: false },
 ];
 module.exports = { PREFIX, TOOLS };

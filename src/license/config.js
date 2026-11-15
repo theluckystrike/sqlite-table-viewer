@@ -27,6 +27,16 @@ module.exports = {
         "id": "exportAll",
         "title": "Export All Tables to Excel or CSV",
         "line": "Saves every table to one Excel workbook, or to one CSV file per table."
+      },
+      {
+        "id": "sqlFiles",
+        "title": "Run .sql Files on the Database",
+        "line": "Runs statements from .sql files with parameters and shows the results in the grid."
+      },
+      {
+        "id": "fkNav",
+        "title": "Follow Foreign Keys",
+        "line": "Jumps from a key to its parent row and lists the rows that point to a row."
       }
     ]
   }

@@ -141,3 +141,17 @@ body { font-family: var(--vscode-font-family); font-size: var(--vscode-font-size
 .btn.protools[hidden] { display: none; }
 .probadge { font-size: 9px; font-weight: 700; letter-spacing: .5px; padding: 0 4px; border-radius: 3px; line-height: 14px; background: var(--vscode-badge-background); color: var(--vscode-badge-foreground); }
 .probadge[hidden] { display: none; }
+/* PROVAL3 (0.4.9): foreign key jumps and .sql file result sets */
+.navgroup { display: inline-flex; gap: 6px; align-items: center; flex: none; }
+.navgroup .btn[hidden] { display: none; }
+.resultsbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 4px 10px; border-bottom: 1px solid var(--vscode-panel-border, rgba(128,128,128,.3)); flex: none; font-size: 12px; }
+.resultsbar[hidden], .pinbar[hidden] { display: none; }
+.resultsbar .rlabel { font-weight: 600; }
+.resultsbar .rbtn { max-width: 280px; overflow: hidden; text-overflow: ellipsis; padding: 2px 8px; }
+.resultsbar .rsum { opacity: .85; }
+.resultsbar .rsum.err { color: var(--vscode-errorForeground, #f14c4c); }
+.resultsbar .close { margin-left: auto; padding: 0 8px; }
+.ctxmenu { position: fixed; z-index: 50; display: flex; flex-direction: column; min-width: 180px; padding: 4px 0; background: var(--vscode-menu-background, var(--vscode-editorWidget-background)); color: var(--vscode-menu-foreground, inherit); border: 1px solid var(--vscode-menu-border, var(--vscode-widget-border, rgba(128,128,128,.4))); border-radius: 4px; box-shadow: 0 2px 8px var(--vscode-widget-shadow, rgba(0,0,0,.36)); }
+.ctxmenu[hidden] { display: none; }
+.ctxitem { background: none; border: none; color: inherit; font: inherit; text-align: left; padding: 4px 14px; cursor: pointer; white-space: nowrap; }
+.ctxitem:hover, .ctxitem:focus-visible { background: var(--vscode-menu-selectionBackground, var(--vscode-list-hoverBackground)); color: var(--vscode-menu-selectionForeground, inherit); outline: none; }

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.9 (2026-11-15)
+
+- New Pro tool: Run SQL from .sql files. Pick a SQLite database for a .sql file once (it is remembered for that file), then click "Run on <database>" above a statement or "Run file" at the top. The Command Palette and the editor's right-click menu also run the selection or the statement under the cursor. Parameters (`:name`, `@name`, `$name`, `?`, `?3`) are asked in an input box. The results show in the viewer's grid, with a bar to switch between the result sets of one run. Statements that change data run only after Enable editing, as staged changes. After a run, table and column names complete in that file.
+- New Pro tool: Follow foreign keys. In a table, Parent row opens the row a key points to, and Rows that point here lists the rows in other tables that point to the selected row, with counts. Also on a right-click on a cell. Back returns to the row you came from, for free.
+- Both have 1 free try, counted like the other Pro tools: a try counts when the run or the jump finished, and every later use asks again in any file or tab. Escape, Cancel or an error costs nothing. They are in the Pro tools row, the DB tools list, the status bar list and the Zovo Pro tab.
+- The SQL tab, editing, Save and every other free feature are unchanged. Prices are unchanged. No popup, message or Pro window shows when a database or a .sql file opens. The setting `sqliteTableViewer.sqlFileCodeLens` hides the lines in .sql files.
+
 ## 0.4.8 (2026-11-15)
 
 - Pro tools now have 1 free try each (before: 3). Each Pro tool still runs fully once on this computer. The next use opens the Zovo Pro window, and only after you click the tool.

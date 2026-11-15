@@ -48,7 +48,7 @@ test('Pro is on in 0.4.0, but the 0.3.0 table tools stay free (require always sa
   const pro = createPro({ vscode: v, context: fakeContext(), license: fakeLicense(false) });
   for (const k of Object.keys(FEATURES)) assert.equal(await pro.require(k), true, k);
   assert.equal(pro.isPro(), true, 'the old isPro() check used by editHost stays true');
-  assert.deepEqual(Object.keys(TOOLS).sort(), ['compare', 'erd', 'exportAll']);
+  assert.deepEqual(Object.keys(TOOLS).sort(), ['compare', 'erd', 'exportAll', 'fkNav', 'sqlFiles']); // PROVAL3 (0.4.9): + sqlFiles, fkNav
 });
 
 test('1 free try per tool (TRIES2); a try is used by spend() only, after the files were written', async () => {
@@ -124,7 +124,7 @@ test('showProFeatures=false hides the Pro UI unless licensed; the change applies
 });
 
 test('package.json: Pro commands and license commands follow proVisible; settings; name, id and engine kept', () => {
-  assert.equal(pkg.version, '0.4.8'); // 0.4.8 (TRIES2); 0.4.7 (OFFERAPPLY); 0.4.6 (CYCLE3); 0.4.5 (CYCLE2A)
+  assert.equal(pkg.version, '0.4.9'); // 0.4.9 (PROVAL3); 0.4.8 (TRIES2); 0.4.7 (OFFERAPPLY); 0.4.6 (CYCLE3); 0.4.5 (CYCLE2A)
   assert.equal(pkg.name, 'sqlite-table-viewer');
   assert.equal(pkg.publisher, 'zovo');
   assert.equal(pkg.displayName, 'SQLite Viewer & Editor, SQLite3 Database Browser'); // RANK14 rename, live in 0.4.2
@@ -141,7 +141,7 @@ test('package.json: Pro commands and license commands follow proVisible; setting
   }
   // REACH1 (0.4.4): one "Zovo Pro: <tool>" Explorer entry per tool in place of the older Pro Tools entry, same when clause.
   const ex = pkg.contributes.menus['explorer/context'].filter(m => m.command.startsWith('sqliteTableViewer.zovoPro.'));
-  assert.deepEqual(ex.map(m => m.command), ['sqliteTableViewer.zovoPro.compare', 'sqliteTableViewer.zovoPro.erd', 'sqliteTableViewer.zovoPro.exportAll']);
+  assert.deepEqual(ex.map(m => m.command), ['sqliteTableViewer.zovoPro.compare', 'sqliteTableViewer.zovoPro.erd', 'sqliteTableViewer.zovoPro.exportAll', 'sqliteTableViewer.zovoPro.sqlFiles']); // PROVAL3: + Run .sql Files (Follow Foreign Keys is row-only)
   for (const m of ex) assert.match(m.when, /sqliteTableViewer\.proVisible/);
   const props = pkg.contributes.configuration.properties;
   assert.equal(props['sqliteTableViewer.showProFeatures'].default, true);

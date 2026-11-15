@@ -24,7 +24,8 @@ function validateWebviewMessage(m) {
     case 'setAutoReload':
       return typeof m.on === 'boolean' ? { type: 'setAutoReload', on: m.on } : null;
     case 'openTable': case 'count': case 'schema':
-      return isStr(m.name, MAX_NAME) && m.name ? { type: m.type, name: m.name } : null;
+      if (!isStr(m.name, MAX_NAME) || !m.name) return null;
+      return m.type === 'openTable' && m.auto === true ? { type: 'openTable', name: m.name, auto: true } : { type: m.type, name: m.name }; // PROVAL3: auto = the first table on open
     case 'runSql':
       return isStr(m.sql, MAX_SQL) && m.sql.trim() ? { type: 'runSql', sql: m.sql } : null;
     case 'getRows':
@@ -54,6 +55,20 @@ function validateWebviewMessage(m) {
       if (![s.r0, s.r1, s.c0, s.c1].every(v => isInt(v)) || s.r1 < s.r0 || s.c1 < s.c0) return null;
       return { type: 'copy', format: m.format, sel: { r0: s.r0, r1: s.r1, c0: s.c0, c1: s.c1, header: s.header !== false } };
     }
+    // ---------- PROVAL3 (0.4.9) ----------
+    // fkParent / fkChildren are Zovo Pro jumps: the host checks the free try before it asks the worker. The webview can
+    // never send sqlBatch, fkTargets or fkOpen (they are not here). Back, Unpin and switching result sets are free.
+    case 'fkParent':
+      return isInt(m.row) && isInt(m.col, 0, 100000) && isInt(m.version) ? { type: 'fkParent', row: m.row, col: m.col, version: m.version } : null;
+    case 'fkChildren':
+      return isInt(m.row) && isInt(m.col, 0, 100000) && isInt(m.version) ? { type: 'fkChildren', row: m.row, col: m.col, version: m.version } : null;
+    case 'focus':
+      if (m.row === null) return { type: 'focus', row: null, col: null, version: null };
+      return isInt(m.row) && isInt(m.col, 0, 100000) && isInt(m.version) ? { type: 'focus', row: m.row, col: m.col, version: m.version } : null;
+    case 'fkBack': case 'fkUnpin': case 'closeResults':
+      return { type: m.type };
+    case 'showResult':
+      return isInt(m.index, 0, 10000) ? { type: 'showResult', index: m.index } : null;
     case 'export':
       return m.format === undefined || EXPORTS.has(m.format) ? { type: 'export', format: m.format } : null;
     // ---------- editing ----------

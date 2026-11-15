@@ -13,6 +13,10 @@ const { createPro } = require('./pro');
 const { createProTools } = require('./proHost');
 const reach1Host = require('./reach1Host');
 const { TOOLS: REACH1_TOOLS } = require('./reach1Tools');
+const { createSqlFiles } = require('./sqlFiles');
+const { createFkNav } = require('./fkNav');
+let sqlFiles = null; // PROVAL3: Zovo Pro "Run SQL from .sql files"
+let fkNav = null; // PROVAL3: Zovo Pro "Follow foreign keys"
 let reach = null; // REACH1 Pro tools row and Explorer entries
 
 let pro = { enabled: false, isPro: () => true, require: async () => true, state: () => ({ enabled: false, licensed: true, visible: false }), onDidChange: () => ({ dispose() {} }) };
@@ -56,7 +60,29 @@ async function readHead(uri) {
 }
 
 class DatabaseEditorProvider {
-  constructor(context) { this.context = context; this.pendingImports = new Map(); }
+  constructor(context) { this.context = context; this.pendingImports = new Map(); this.tabs = new Set(); this.lastActive = null; }
+
+  // PROVAL3: the open viewer tabs, so a .sql file run and the foreign key commands can reach a database's worker.
+  addTab(t) { this.tabs.add(t); }
+  removeTab(t) { this.tabs.delete(t); if (this.lastActive === t) this.lastActive = null; }
+  allTabs() { return [...this.tabs]; }
+  forUri(uri) {
+    const k = String(uri);
+    let best = null;
+    for (const t of this.tabs) if (t.uri.toString() === k) { if (t.panel.active) return t; if (!best || t === this.lastActive) best = t; }
+    return best;
+  }
+  activeTab() {
+    for (const t of this.tabs) if (t.panel.active) return t;
+    return this.lastActive && this.tabs.has(this.lastActive) && this.lastActive.panel.visible ? this.lastActive : null;
+  }
+  waitFor(uri, ms) {
+    return new Promise(resolve => {
+      const t0 = Date.now();
+      const tick = () => { const t = this.forUri(uri); if (t || Date.now() - t0 > ms) resolve(t || null); else setTimeout(tick, 100); };
+      tick();
+    });
+  }
 
   openCustomDocument(uri) { return { uri, dispose() {} }; }
 
@@ -95,7 +121,26 @@ class DatabaseEditorProvider {
       vscode, uri, name, pro, toWebview: m => toWebview(m), getWorker: () => worker,
       reload: r => reload(r),
     });
-    const failHost = message => { fatal = { type: 'error', message }; rating.failure(); toWebview(fatal); };
+    // PROVAL3: requests from the host to this tab's worker (a .sql file run, a foreign key jump) and their replies.
+    const replies = new Map();
+    let replySeq = 0;
+    let readyDone = null;
+    const whenReady = new Promise(r => { readyDone = r; });
+    const dropReplies = message => { for (const r of replies.values()) r({ ok: false, message }); replies.clear(); };
+    const request = m => new Promise(resolve => {
+      if (!worker || disposed || fatal) { resolve({ ok: false, message: fatal ? fatal.message : 'The database is not open.' }); return; }
+      const hostReq = ++replySeq;
+      replies.set(hostReq, resolve);
+      worker.postMessage({ ...m, hostReq });
+    });
+    const tab = {
+      uri, panel, request, whenReady, focus: null, local: uri.scheme === 'file',
+      get editing() { return editHost.editing; },
+      enableEditing: () => editHost.enableEditing(),
+    };
+    this.addTab(tab);
+    if (panel.active) this.lastActive = tab;
+    const failHost = message => { fatal = { type: 'error', message }; rating.failure(); toWebview(fatal); readyDone({ ok: false, message }); dropReplies(message); };
     const history = () => ctx.globalState.get(HISTORY_KEY, []);
 
     const startWorker = async () => {
@@ -108,6 +153,9 @@ class DatabaseEditorProvider {
       worker = new Worker(path.join(ctx.extensionPath, 'dist', 'worker.js'), { resourceLimits: { maxOldGenerationSizeMb: 4096 } });
       worker.on('message', msg => {
         if (!msg) return;
+        if (msg.type === 'hostReply') { const r = replies.get(msg.hostReq); replies.delete(msg.hostReq); if (r) r(msg); return; }
+        if (msg.type === 'opened') readyDone({ ok: true });
+        if (msg.type === 'error' && !msg.transient) { readyDone({ ok: false, message: msg.message }); dropReplies(msg.message); }
         if (msg.type === 'copyResult') return onCopy(msg);
         if (editHost.onWorker(msg)) return;
         if (msg.type === 'exportResult') return onExport(msg);
@@ -123,7 +171,7 @@ class DatabaseEditorProvider {
         toWebview(msg);
       });
       worker.on('error', e => failHost(`The reader stopped: ${e.message}`));
-      worker.on('exit', code => { if (!disposed && code !== 0 && !fatal) failHost('The reader ran out of memory or crashed. Lower sqliteTableViewer.maxFileSizeMB and reopen the file.'); });
+      worker.on('exit', code => { dropReplies('The reader stopped.'); if (!disposed && code !== 0 && !fatal) failHost('The reader ran out of memory or crashed. Lower sqliteTableViewer.maxFileSizeMB and reopen the file.'); });
       worker.postMessage({ type: 'open', source, options: workerOptions(stat.size) });
       if (warnings.length) toWebview({ type: 'warnings', warnings });
     };
@@ -246,7 +294,7 @@ class DatabaseEditorProvider {
       vscode.window.showInformationMessage(`Exported ${Number(msg.rows).toLocaleString('en-US')} rows to ${path.posix.basename(target.path)}.` + (msg.truncated ? ' The export stopped at sqliteTableViewer.exportMaxRows.' : ''));
     };
 
-    panel.onDidChangeViewState(e => { if (!e.webviewPanel.visible) webviewReady = false; });
+    panel.onDidChangeViewState(e => { if (!e.webviewPanel.visible) webviewReady = false; if (e.webviewPanel.active) this.lastActive = tab; });
 
     panel.webview.onDidReceiveMessage(async raw => {
       const msg = validateWebviewMessage(raw);
@@ -274,6 +322,8 @@ class DatabaseEditorProvider {
       }
       if (msg.type === 'export') { startExport(msg.format); return; }
       if (msg.type === 'proTools') { if (proTools) proTools.pick(uri); return; }
+      if (msg.type === 'focus') { tab.focus = msg.row === null ? null : { row: msg.row, col: msg.col, version: msg.version }; return; }
+      if (msg.type === 'fkParent' || msg.type === 'fkChildren') { if (fkNav) fkNav.onWebview(tab, msg); return; } // PROVAL3: Pro jump, checked in fkNav.js
       if (editHost.handle(msg)) return;
       if (msg.type === 'runSql') {
         const h = [msg.sql.trim(), ...history().filter(s => s !== msg.sql.trim())].slice(0, HISTORY_MAX);
@@ -286,6 +336,9 @@ class DatabaseEditorProvider {
     const proSub = pro.onDidChange(s => { if (!disposed) panel.webview.postMessage({ type: 'pro', ...s, local: uri.scheme === 'file' }); });
     panel.onDidDispose(() => {
       proSub.dispose();
+      this.removeTab(tab);
+      dropReplies('The SQLite Editor tab was closed.');
+      readyDone({ ok: false, message: 'The SQLite Editor tab was closed.' });
       if (editHost.pending > 0) {
         vscode.window.showWarningMessage(`${name} was closed with ${editHost.pending} unsaved change${editHost.pending === 1 ? '' : 's'}. They were dropped, and the file was not changed.`);
       }
@@ -303,6 +356,12 @@ function activate(context) {
   pro = createPro({ vscode, context });
   proTools = createProTools({ vscode, pro, extensionPath: context.extensionPath });
   proTools.register(context);
+  const provider = new DatabaseEditorProvider(context);
+  const tabs = { all: () => provider.allTabs(), forUri: u => provider.forUri(u), active: () => provider.activeTab(), waitFor: (u, ms) => provider.waitFor(u, ms) };
+  // PROVAL3: never stop the viewer from opening because of a Pro tool (an editor without one of these APIs)
+  try { sqlFiles = createSqlFiles({ vscode, context, pro, tabs }); sqlFiles.register(); } catch { sqlFiles = null; }
+  try { fkNav = createFkNav({ vscode, pro, tabs }); fkNav.register(context); } catch { fkNav = null; }
+  proTools.more = { ...(sqlFiles ? { sqlFiles: arg => sqlFiles.runFileOn(arg) } : {}), ...(fkNav ? { fkNav: arg => fkNav.command(arg) } : {}) };
   reach = reach1Host.createReach1({ vscode, context, prefix: 'sqliteTableViewer', tools: REACH1_TOOLS, triesLeft: t => pro.triesLeft(t), isPro: () => pro.has(), enabled: () => vscode.workspace.getConfiguration('sqliteTableViewer').get('showProFeatures', true) !== false });
   reach.register();
   reach.entries(); // CYCLE2A: status bar item while a viewer is active, editor title bar menu
@@ -310,7 +369,6 @@ function activate(context) {
   context.subscriptions.push(pro.onDidUse(() => reach.refresh())); // TRIES2: new tries label right after a try is used
   rating = createRatingPrompt({ vscode, context, extensionId: 'zovo.sqlite-table-viewer', section: 'sqliteTableViewer', name: 'SQLite Editor' });
   registerSupport({ vscode, context, prefix: 'sqliteTableViewer', selfId: 'zovo.sqlite-table-viewer' });
-  const provider = new DatabaseEditorProvider(context);
   context.subscriptions.push(
     vscode.window.registerCustomEditorProvider(VIEW_TYPE, provider, { webviewOptions: { retainContextWhenHidden: false }, supportsMultipleEditorsPerDocument: true }),
     vscode.commands.registerCommand('sqliteTableViewer.open', async uri => {
