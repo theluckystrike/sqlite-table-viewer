@@ -79,7 +79,7 @@ const mk = (f, extra = {}) => IDX.createLicense({
 
 // ---- pure helpers ----
 test('PROINFO version and surfaces', () => {
-  assert.equal(IDX.MODULE_VERSION, '2026-11-15.tries1');
+  assert.equal(IDX.MODULE_VERSION, '2026-11-15.conv2');
   assert.equal(P.PROINFO_VERSION, '2026-11-13.proinfo');
   for (const s of ['toolbar', 'ctx', 'panel', 'title', 'status', 'pick', 'footer', 'palette']) assert.ok(IDX.SURFACES.includes(s), s);
   assert.equal(IDX.surfaceOf('pick'), 'pick');
@@ -149,13 +149,13 @@ test('renderHtml: the facts the buyer needs, two buttons, strict CSP, no remote 
 });
 
 // ---- the facade ----
-test('Get Zovo Pro opens the info panel first: nothing at activation, no browser, no popup or toast', async () => {
+test('Get Zovo Pro (palette) opens the info panel first: nothing at activation, no browser, no popup or toast', async () => {
   const f = fakeVscode();
   const pro = mk(f);
   await pro.ready;
   f.log.win && f.log.win({ focused: false }); f.log.win && f.log.win({ focused: true }); await tick();
   assert.equal(f.log.panels.length, 0, 'no panel at activation');
-  assert.equal(await f.log.commands['hexViewer.getPro']({ surface: 'toolbar' }), false);
+  assert.equal(await f.log.commands['hexViewer.getPro'](), false);
   assert.equal(f.log.panels.length, 1);
   const p = f.log.panels[0];
   assert.equal(p.viewType, 'zovoProInfo');
@@ -174,10 +174,10 @@ test('Pay by card in the panel opens the Worker link tagged <install id>_<surfac
   const f = fakeVscode();
   const pro = mk(f);
   await pro.ready;
-  await pro.getPro({ surface: 'toolbar' });
+  await pro.getPro({ surface: 'title' });
   await f.log.panels[0].send({ type: 'card' });
   assert.equal(f.log.opened.length, 1);
-  assert.match(f.log.opened[0], /^https:\/\/license\.zovo\.one\/buy\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_toolbar_hex$/);
+  assert.match(f.log.opened[0], /^https:\/\/license\.zovo\.one\/buy\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_title_hex$/);
   // a second click elsewhere reveals the same panel, with that click's surface
   await f.log.commands['hexViewer.getPro']([{ scheme: 'file', path: '/w/a.bin' }]);
   assert.equal(f.log.panels.length, 1);
@@ -185,8 +185,8 @@ test('Pay by card in the panel opens the Worker link tagged <install id>_<surfac
   await f.log.panels[0].send({ type: 'card' });
   assert.ok(refOfUrl(f.log.opened[1]).endsWith('_menu_hex'));
   assert.equal(refOfUrl(f.log.opened[0]).slice(0, 36), refOfUrl(f.log.opened[1]).slice(0, 36), 'one install id');
-  // every surface the brief names
-  for (const s of ['ctx', 'pick', 'palette', 'footer', 'title', 'status']) {
+  // every surface that still opens the info tab (CONV2: toolbar and status go straight to the Worker page)
+  for (const s of ['ctx', 'pick', 'palette', 'footer', 'title', 'pill', 'support']) {
     await pro.getPro(s === 'palette' ? undefined : { surface: s });
     await f.log.panels[0].send({ type: 'card' });
     assert.ok(refOfUrl(f.log.opened.at(-1)).endsWith(`_${s}_hex`), s);
@@ -207,7 +207,7 @@ test('Other ways: GitHub Sponsors, PayPal, team by card, Enter a key; no single-
   const f = fakeVscode({ pick: undefined });
   const pro = mk(f);
   await pro.ready;
-  await pro.getPro({ surface: 'toolbar' });
+  await pro.getPro({ surface: 'footer' });
   await f.log.panels[0].send({ type: 'other' });
   assert.deepEqual(f.log.picks[0], ['GitHub Sponsors', 'PayPal', 'Team of 5 by card, USD 59', 'Enter a key']);
   assert.deepEqual(f.log.opened, [], 'Escape opens nothing');
@@ -287,11 +287,11 @@ test('fallbacks: no listing = CARD2 tag; no webview API or proInfo false = CARD2
 test('the panel shows the tries left at each open', async () => {
   const f = fakeVscode();
   const pro = mk(f);
-  await pro.getPro('toolbar');
+  await pro.getPro('ctx');
   assert.ok(f.log.panels[0].webview.html.includes('1 free try left'));
   assert.ok(!f.log.panels[0].webview.html.includes('3 free tries left'));
   await f.context.globalState.update('hexViewer.proTrial', { checksums: 1 });
-  await pro.getPro('toolbar');
+  await pro.getPro('ctx');
   const h = f.log.panels[0].webview.html;
   assert.ok(h.includes('no free tries left'));
   assert.ok(h.includes('1 free try left'));
@@ -318,12 +318,54 @@ test('panel language follows vscode.env.language; tool names, lines and the comm
   assert.equal(P.triesText(2, 'de'), 'noch 2 Gratis-Versuche');
   const f = fakeVscode();
   f.vscode.env.language = 'fr';
-  await mk(f).getPro('toolbar');
+  await mk(f).getPro('footer');
   const h = f.log.panels[0].webview.html;
   assert.ok(h.includes('<html lang="fr">'));
   assert.ok(h.includes('Payer par carte'));
   assert.ok(h.includes('USD 19 une seule fois, tous les visualiseurs Zovo, à vie.'));
   assert.ok(h.includes('Checksums of File'));
   await f.log.panels[0].send({ type: 'card' });
-  assert.ok(refOfUrl(f.log.opened[0]).endsWith('_toolbar_hex'));
+  assert.ok(refOfUrl(f.log.opened[0]).endsWith('_footer_hex'));
+});
+
+// ---- CONV2 (15 Nov): the Pro tools row and the status bar pick go straight to the Worker buy page ----
+test('CONV2: Get Zovo Pro from the toolbar row and the status bar opens the Worker page directly, tagged, no info tab', async () => {
+  const f = fakeVscode();
+  f.vscode.env.language = 'de';
+  const pro = mk(f);
+  await pro.ready;
+  assert.equal(await f.log.commands['hexViewer.getPro']([{ surface: 'toolbar' }]), false);
+  assert.equal(await f.log.commands['hexViewer.getPro']({ surface: 'status' }), false);
+  assert.equal(await pro.getPro('toolbar'), false);
+  assert.equal(f.log.panels.length, 0, 'no info tab from the row or the status bar');
+  assert.equal(f.log.picks.length + f.log.info.length + f.log.warn.length, 0, 'no pick, no toast');
+  assert.equal(f.log.opened.length, 3);
+  assert.match(f.log.opened[0], /^https:\/\/license\.zovo\.one\/buy\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_toolbar_hex&lang=de$/);
+  assert.match(f.log.opened[1], /^https:\/\/license\.zovo\.one\/buy\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_status_hex&lang=de$/);
+  assert.equal(refOfUrl(f.log.opened[0]).slice(0, 36), refOfUrl(f.log.opened[1]).slice(0, 36), 'one install id');
+  assert.ok(f.log.opened.every((u) => !/stripe\.com/.test(u)), 'never a Stripe link from the editor');
+  // the palette (no argument) and the other surfaces keep the info tab
+  await f.log.commands['hexViewer.getPro']();
+  assert.equal(f.log.panels.length, 1);
+  assert.equal(f.log.opened.length, 3, 'the palette opens no browser');
+  assert.deepEqual(IDX.DIRECT_SURFACES, ['toolbar', 'status']);
+});
+
+test('CONV2: with a direct Stripe link as card_buy_url the row still opens the info tab (no live Stripe from a click)', async () => {
+  const f = fakeVscode();
+  const pro = mk(f, { cardBuyUrl: 'https://buy.stripe.com/test_eVq3cw2oagsgeklaYZ43S0Q' });
+  await pro.ready;
+  await pro.getPro({ surface: 'toolbar' });
+  await pro.getPro({ surface: 'status' });
+  assert.equal(f.log.panels.length, 1);
+  assert.deepEqual(f.log.opened, []);
+});
+
+test('CONV2: the test Worker host also goes direct; Pro on changes nothing in the click path', async () => {
+  const f = fakeVscode();
+  const pro = mk(f, { cardBuyUrl: 'https://license-test.zovo.one/buy/zovo-pro' });
+  await pro.ready;
+  await pro.getPro({ surface: 'toolbar' });
+  assert.match(f.log.opened[0], /^https:\/\/license-test\.zovo\.one\/buy\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_toolbar_hex/);
+  assert.equal(f.log.panels.length, 0);
 });

@@ -91,7 +91,7 @@ const mk = (f, extra = {}) => IDX.createLicense({
 const refOf = (u) => new URL(u).searchParams.get('client_reference_id');
 
 test('OFFER module version and exports', () => {
-  assert.equal(IDX.MODULE_VERSION, '2026-11-15.tries1');
+  assert.equal(IDX.MODULE_VERSION, '2026-11-15.conv2');
   assert.equal(IDX.VALUE_LINE, 'One key turns on Pro in every Zovo extension, for life. USD 19 once.');
   assert.equal(IDX.SELLER_LINE, 'The card page shows BeLikeNative, our payments account.');
   assert.equal(IDX.ACTIVATE_ERROR, 'This link has no valid Zovo Pro key. Use Copy key on the license page.');
@@ -289,7 +289,7 @@ test('Not now: Pro panel only; opens <card_buy_url>?nn=1&ref=<tag>&lang=<languag
   await q.getPro('footer');
   assert.ok(!g.log.picks[0].some((l) => /Not now/.test(l)));
   const h = fakeVscode();
-  await mk(h).getPro('toolbar');
+  await mk(h).getPro('footer');
   assert.ok(!/Not now/.test(h.log.panels[0].webview.html));
   assert.ok(!Object.keys(h.log.commands).some((c) => /notNow/i.test(c)));
   // test host keeps its host

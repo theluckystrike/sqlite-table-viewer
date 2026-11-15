@@ -16,7 +16,7 @@
 //   if (await pro.requirePro('Merge PDFs', { detail: '...', triesUsed: 1 })) runIt();
 //
 // Commands (registered when commandPrefix is set; package.json titles from PALETTE, category "Zovo Pro"):
-//   <prefix>.getPro              "Get Zovo Pro (USD 19 once, all 22 Zovo extensions)"
+//   <prefix>.getPro              "Get Zovo Pro (USD 19 once, all Zovo extensions)" (CONV2: no count in the title)
 //   <prefix>.payWithPayPal       "Pay for Zovo Pro with PayPal (USD 19, team of 5 USD 59)"
 //   <prefix>.unlockWithSponsors  "I already paid: unlock with GitHub Sponsors"
 //   <prefix>.enterLicenseKey     "Enter Zovo Pro license key"
@@ -92,6 +92,13 @@
 // proinfo.js and in reach1.js (DEFAULT_TRIES). The texts follow the number: "You used the free try of <tool> on this
 // computer.", "<tool>: 0 of 1 free try used", the info tab's "1 free try left" and the row's "1 free try". A listing
 // that still counts more sets config.js pro_info.triesMax (apply.sh copies triesMax from the proinfo JSON).
+//
+// CONV2 (15 Nov, wave18, FUNNEL3 section 4 items 1 and 4; same rule as HEXPRO3 for Hex):
+// - "Get Zovo Pro" from the viewer's Pro tools row (surface toolbar) and from the status bar Pro tools pick (surface
+//   status) opens the license Worker buy page directly, tagged <install id>_<surface>_<listing>, as the Pro panel's
+//   card button already does (OFFER). Only with the license Worker as card_buy_url (never a direct Stripe link). The
+//   info tab stays for the palette and every other surface (footer, title, ctx, menu, pick, pill, support).
+// - The palette title has no count of extensions: "Get Zovo Pro (USD 19 once, all Zovo extensions)".
 
 const crypto = require('crypto');
 const fs = require('fs');
@@ -109,7 +116,7 @@ const PRICE = { one: 19, team: 59, seats: 5 };
 // The public issue form where a PayPal buyer sends the transaction id (owner watches it; the key goes by email).
 const KEY_REQUEST_URL = 'https://github.com/theluckystrike/zovo-plugin-factory/issues/new?template=zovo-pro-key.yml';
 const RETURN_MS = 2 * 60 * 60 * 1000;
-const MODULE_VERSION = '2026-11-15.tries1';
+const MODULE_VERSION = '2026-11-15.conv2';
 const BRAND = 'Zovo Pro';
 // Zovo VS Code listings with Pro tools (F, XSELL2 gallery read 2026-11-10 05:46). config.js pro_extensions overrides.
 const PRO_EXTENSIONS = 22;
@@ -158,6 +165,8 @@ const NOT_NOW_LABEL = 'Not now (tell us why)';
 const TRIES_MAX = proinfo.TRIES_MAX;
 const ACTIVATE_ERROR = 'This link has no valid Zovo Pro key. Use Copy key on the license page.';
 const WORKER_BUY_RE = /^https:\/\/license(-test)?\.zovo\.one\/buy\//;
+// CONV2: clicks on these surfaces skip the info tab and open the Worker buy page (it shows the same facts).
+const DIRECT_SURFACES = ['toolbar', 'status'];
 // "0 of 1 free try used" ("2 of 3 free tries used" with 3); all used: "You used the free try of <tool> on this
 // computer." ("You used the 3 free tries of <tool> ..." with 3).
 const triesWord = (max) => (max === 1 ? 'try' : 'tries');
@@ -193,7 +202,11 @@ function surfaceOf(arg, fallback = 'palette') {
     return SURFACES.includes(w) ? w : '';
   };
   if (typeof arg === 'string') return pick(arg) || fallback;
-  if (Array.isArray(arg)) return arg.length && arg[0] && typeof arg[0] === 'object' && typeof arg[0].scheme === 'string' ? 'menu' : (typeof arg[0] === 'string' ? pick(arg[0]) || fallback : fallback);
+  if (Array.isArray(arg)) {
+    if (arg.length && arg[0] && typeof arg[0] === 'object' && typeof arg[0].scheme === 'string') return 'menu';
+    if (arg.length && arg[0] && typeof arg[0] === 'object' && typeof arg[0].surface === 'string') return pick(arg[0].surface) || fallback; // CONV2: [{ surface }]
+    return typeof arg[0] === 'string' ? pick(arg[0]) || fallback : fallback;
+  }
   if (arg && typeof arg === 'object') {
     if (typeof arg.surface === 'string') return pick(arg.surface) || fallback;
     if (typeof arg.scheme === 'string' && (typeof arg.path === 'string' || typeof arg.fsPath === 'string')) return 'menu';
@@ -204,10 +217,12 @@ const CARRY_KEY = 'zovo.carryover.asked';
 const SHARED_ENV = 'ZOVO_PRO_FILE';
 const SHARED_MAX_BYTES = 64 * 1024;
 
-// The 5 palette commands, the same titles in every product (CONV3 fix 6). n = Zovo extensions with Pro.
+// The 5 palette commands, the same titles in every product (CONV3 fix 6). CONV2: no count of extensions in the title
+// (n is kept for callers; OFFER2's no-count rule).
+// eslint-disable-next-line no-unused-vars
 function paletteCommands(prefix, n = PRO_EXTENSIONS) {
   return [
-    { command: `${prefix}.getPro`, title: `Get Zovo Pro (USD ${PRICE.one} once, all ${n} Zovo extensions)`, category: CATEGORY },
+    { command: `${prefix}.getPro`, title: `Get Zovo Pro (USD ${PRICE.one} once, all Zovo extensions)`, category: CATEGORY },
     { command: `${prefix}.payWithPayPal`, title: `Pay for Zovo Pro with PayPal (USD ${PRICE.one}, team of ${PRICE.seats} USD ${PRICE.team})`, category: CATEGORY },
     { command: `${prefix}.unlockWithSponsors`, title: 'I already paid: unlock with GitHub Sponsors', category: CATEGORY },
     { command: `${prefix}.enterLicenseKey`, title: 'Enter Zovo Pro license key', category: CATEGORY },
@@ -520,6 +535,8 @@ function createLicense(o) {
   async function getPro(arg) {
     if (!cardBuyUrl) return openPayment();
     const surface = surfaceOf(arg, 'palette');
+    // CONV2: the Pro tools row and the status bar pick go straight to the Worker page (it says what the tab says).
+    if (DIRECT_SURFACES.includes(surface) && WORKER_BUY_RE.test(cardBuyUrl)) return payByCard(surface);
     if (infoOn()) { infoPanel.show({ surface }); return false; } // PROINFO: say what they buy before the browser
     return buyPick(surface);
   }
@@ -1010,7 +1027,7 @@ module.exports = {
   SPONSORS_ONE_TIME, PAYPAL_ME, PRICE, KEY_REQUEST_URL, MODULE_VERSION, CATEGORY, PRO_EXTENSIONS, SUPPORT_PRO_LABEL,
   BUY_LABEL, CARD_LABEL, PAYPAL_LABEL, PAID_LABEL, LABELS, CARRY_KEY, SHARED_ENV,
   CARD_BUY_LABEL, SPONSORS_BUY_LABEL, ENTER_KEY_LABEL, CARD_BUY_RE,
-  SURFACES, PICK_TITLE, PICK_LABELS, PICK_CARD, surfaceOf, trustHint,
+  SURFACES, DIRECT_SURFACES, PICK_TITLE, PICK_LABELS, PICK_CARD, surfaceOf, trustHint,
   PICK_TEAM, proinfo,
   VALUE_LINE, SELLER_LINE, NOT_NOW_LABEL, ACTIVATE_ERROR, TRIES_MAX, triesUsedLine, triesCount, langParam,
 };

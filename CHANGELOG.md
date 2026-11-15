@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.10 (2026-11-15)
+
+- "Get Zovo Pro" in the Pro tools row and in the status bar Pro tools list now opens the Zovo Pro buy page on license.zovo.one directly, the same page the Pro panel's "Pay by card" opens. The "Zovo Pro" tab still opens from the Command Palette. Nothing opens unless you click.
+- Command Palette: "Get Zovo Pro (USD 19 once, all Zovo extensions)", without a count of extensions.
+- No price change. Free features stay free; each Pro tool still has 1 free try.
+
 ## 0.4.9 (2026-11-15)
 
 - New Pro tool: Run SQL from .sql files. Pick a SQLite database for a .sql file once (it is remembered for that file), then click "Run on <database>" above a statement or "Run file" at the top. The Command Palette and the editor's right-click menu also run the selection or the statement under the cursor. Parameters (`:name`, `@name`, `$name`, `?`, `?3`) are asked in an input box. The results show in the viewer's grid, with a bar to switch between the result sets of one run. Statements that change data run only after Enable editing, as staged changes. After a run, table and column names complete in that file.
