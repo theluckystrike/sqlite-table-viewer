@@ -99,7 +99,7 @@ function installNav(Session) {
   P.handleNav = function (msg) {
     const reply = (ok, data) => ({ type: 'hostReply', hostReq: msg.hostReq, ok, ...data });
     switch (msg.type) {
-      case 'sqlBatch': return this.runBatch(msg.statements || [], reply);
+      case 'sqlBatch': return this.runBatch(msg.statements || [], reply, msg.file || '');
       case 'sqlSchema': return [reply(true, { schema: this.schemaDigest() })];
       case 'showResult': return this.showResult(msg.index);
       case 'closeResults': this.results = null; return [{ type: 'results', results: null }];
@@ -124,8 +124,8 @@ function installNav(Session) {
     return { items: r.items.map(i => ({ label: i.label, line: i.line, rows: i.rows, more: i.more })), active, summary: r.summary, file: r.file || '' };
   };
 
-  /** statements: [{ sql, line }] (line 0-based, for messages). Stops at the first error; nothing after it runs. */
-  P.runBatch = function (statements, reply) {
+  /** statements: [{ sql, line }] (line 0-based, for messages); file: the .sql file name for the results bar. Stops at the first error; nothing after it runs. */
+  P.runBatch = function (statements, reply, file) {
     const t0 = Date.now();
     const items = [];
     let changes = 0;
@@ -137,9 +137,9 @@ function installNav(Session) {
       const out = [];
       if (wrote) out.push(this.objectsMessage(), this.pendingMessage());
       const summary = { ran: items.length + staged, results: items.length, changes, staged, skipped, ms: Date.now() - t0, ok };
-      if (items.length) this.results = { items, active: items.length - 1, summary, file: data.file || '' };
-      else if (this.results) this.results.summary = summary;
-      else this.results = { items: [], active: -1, summary, file: data.file || '' };
+      if (items.length) this.results = { items, active: items.length - 1, summary, file: file || '' };
+      else if (this.results) { this.results.summary = summary; this.results.file = file || ''; }
+      else this.results = { items: [], active: -1, summary, file: file || '' };
       if (lastMeta) out.push(lastMeta); // the last statement was a read: its grid is ready
       else if (this.source) {
         try { out.push(...this.refresh(true)); } catch (e) { out.push({ type: 'error', message: U.friendlyOpenError(e), transient: true }); }

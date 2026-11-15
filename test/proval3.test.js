@@ -114,6 +114,7 @@ test('session: a .sql batch gives one result set per SELECT, the last one shown;
   const res = out.find(m => m.type === 'results').results;
   assert.deepEqual(res.items.map(i => [i.line, i.rows]), [[1, 3], [2, 1], [3, 3]]);
   assert.equal(res.active, 2);
+  assert.equal(res.file, 'q.sql', 'the results bar names the .sql file');
   assert.equal(meta(out).source.kind, 'list');
   const sw = s.handle({ type: 'showResult', index: 0 });
   assert.equal(meta(sw).viewCount, 3);
