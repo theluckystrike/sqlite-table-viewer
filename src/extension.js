@@ -307,6 +307,7 @@ function activate(context) {
   reach.register();
   reach.entries(); // CYCLE2A: status bar item while a viewer is active, editor title bar menu
   context.subscriptions.push(pro.onDidChange(() => reach.refresh()));
+  context.subscriptions.push(pro.onDidUse(() => reach.refresh())); // TRIES2: new tries label right after a try is used
   rating = createRatingPrompt({ vscode, context, extensionId: 'zovo.sqlite-table-viewer', section: 'sqliteTableViewer', name: 'SQLite Editor' });
   registerSupport({ vscode, context, prefix: 'sqliteTableViewer', selfId: 'zovo.sqlite-table-viewer' });
   const provider = new DatabaseEditorProvider(context);

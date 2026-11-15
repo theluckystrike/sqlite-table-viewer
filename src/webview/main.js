@@ -68,7 +68,7 @@ btnLive.title = 'Live: reload by itself when the file or its -wal changes (setti
 // Zovo Pro tools (compare, ER diagram, export all tables). Hidden until the host says so (setting
 // sqliteTableViewer.showProFeatures); the PRO badge goes away when Pro is unlocked.
 const btnPro = el('button', 'btn protools', 'DB tools');
-btnPro.title = 'Compare with another database, ER diagram and schema document, export all tables (Zovo Pro, 3 free tries each)';
+btnPro.title = 'Compare with another database, ER diagram and schema document, export all tables (Zovo Pro, 1 free try each)';
 btnPro.hidden = true;
 const proBadge = el('span', 'probadge', 'PRO');
 btnPro.append(proBadge);
@@ -685,7 +685,7 @@ window.addEventListener('message', ev => {
     case 'pro':
       btnPro.hidden = !msg.visible || msg.local === false;
       proBadge.hidden = !!msg.licensed;
-      btnPro.title = msg.licensed ? 'Compare with another database, ER diagram and schema document, export all tables (Zovo Pro)' : 'Compare with another database, ER diagram and schema document, export all tables (Zovo Pro, 3 free tries each)';
+      btnPro.title = msg.licensed ? 'Compare with another database, ER diagram and schema document, export all tables (Zovo Pro)' : 'Compare with another database, ER diagram and schema document, export all tables (Zovo Pro, 1 free try each)';
       break;
     case 'history':
       S.history = msg.history;

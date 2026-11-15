@@ -1,12 +1,12 @@
 'use strict';
 // REACH1 (wave18, lane REACHA): the Pro tools where users already work.
 // - A quiet "Pro tools" row inside the viewer's own toolbar (never a popup, toast or modal, never over the file):
-//   one small link per Pro tool with "3 free tries" or "N tries left", then "Get Zovo Pro" and a close button. The
+//   one small link per Pro tool with "1 free try" or "0 tries left", then "Get Zovo Pro" and a close button. The
 //   row is rendered by the shared module (license/reach1.js, MODULE_VERSION 2026-11-12.reach1).
 // - One command per tool, <prefix>.zovoPro.<id>, titled "Zovo Pro: <tool>", for the Explorer right-click menu.
 //   From the Explorer (VS Code passes the clicked Uri) the tool runs on that file and a card checkout from its Pro
 //   panel carries <install id>_ctx. From the row it runs on the open file and carries <install id>_toolbar. The tool's
-//   own gate is unchanged: 3 free tries, then the Pro panel, only after the user's click.
+//   own gate: 1 free try (TRIES2, was 3), then the Pro panel, only after the user's click.
 // - <prefix>.zovoPro.hideRow is the row's close button: the row stays hidden in every viewer of this window until
 //   VS Code restarts (also kept in the webview's sessionStorage).
 // - No row when Pro is on, when the product's "show Pro features" setting is off, after a close, or with no tools.
@@ -16,7 +16,7 @@
 //   (hidden with Pro on, with the "show Pro features" setting off, and after the row's close button);
 // - "Zovo Pro Tools" in the "..." menu of the viewer's editor title bar (<prefix>.zovoPro.title).
 // Both open one quick pick: each Pro tool with its free tries, then Get Zovo Pro. A card checkout started from
-// there carries <install id>_status or <install id>_title. Free tools stay free; the 3 tries are unchanged.
+// there carries <install id>_status or <install id>_title. Free tools stay free.
 const reach1 = require('./license/reach1');
 
 let current = null; // the surface of the tool run in progress: 'ctx', 'toolbar', 'title' or 'status'
@@ -114,7 +114,12 @@ function createReach1({ vscode, context, prefix, tools, triesLeft, isPro, enable
     if (panel && !views.has(panel)) {
       views.set(panel, uri);
       if (typeof panel.onDidDispose === 'function') panel.onDidDispose(() => { views.delete(panel); updateEntry(); });
-      if (typeof panel.onDidChangeViewState === 'function') panel.onDidChangeViewState(() => updateEntry());
+      if (typeof panel.onDidChangeViewState === 'function') panel.onDidChangeViewState(() => {
+        updateEntry();
+        // TRIES2: a webview that is not kept while hidden drops the row update sent meanwhile (a tool that opens its
+        // output in a new tab) and reloads its first HTML when shown: send the current row again.
+        if (panel.visible && views.has(panel)) { try { panel.webview.postMessage({ type: 'zovo-reach1', html: rowHtml(views.get(panel)) }); } catch (e) { /* disposed */ } }
+      });
     } else if (panel) views.set(panel, uri);
     updateEntry();
     return `<div class="zovo-reach1-slot">${rowHtml(uri)}</div>`;

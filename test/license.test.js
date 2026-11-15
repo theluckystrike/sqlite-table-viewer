@@ -211,7 +211,7 @@ test('facade unlock() with no rail id: the "I already paid" quick pick, GitHub S
 });
 
 test('EXEC14 order: panel [Get Zovo Pro, USD 19] [Pay with PayPal] [I already paid]; the paid pick lists Sponsors, key, other rails', async () => {
-  assert.equal(IDX.MODULE_VERSION, '2026-11-14.offer');
+  assert.equal(IDX.MODULE_VERSION, '2026-11-15.tries1');
   const polar = { id: 'polar', label: 'Polar', ready: Promise.resolve(), isPro: () => false, unlock: async () => ({ pro: false, reason: 'cancelled' }) };
   let buttons;
   const f = fakeVscode({ info: (msg, rest) => { if (rest[0] && rest[0].modal) buttons = rest.slice(1); return undefined; } });
@@ -347,10 +347,10 @@ test('EXEC14 panel text: tries, detail, the other Pro tools, the count, free sta
   const f = fakeVscode({ info: (msg, rest) => { if (rest[0] && rest[0].modal) { title = msg; detail = rest[0].detail; } return undefined; } });
   const pro = createLicense({ ...f, sku: 'pdf-pro', name: 'Zovo', product: 'PDF Viewer', proTools: ['Page tools', 'Merge PDFs', 'Highlights of all PDFs'], publicKey: PUB, now: () => NOW });
   await pro.ready;
-  await pro.requirePro('Merge PDFs', { detail: 'Joins PDFs into one new PDF.', triesUsed: 3 });
+  await pro.requirePro('Merge PDFs', { detail: 'Joins PDFs into one new PDF.', triesUsed: 1 });
   assert.equal(title, 'Merge PDFs is part of Zovo Pro.');
   // OFFER: the value line first, the tries of this tool by name, the other tools, free stays free (no count of extensions)
-  assert.equal(detail, 'One key turns on Pro in every Zovo extension, for life. USD 19 once.\n\nYou used the 3 free tries of Merge PDFs on this computer.\nJoins PDFs into one new PDF.\n\nIt also turns on Page tools and Highlights of all PDFs here. Everything that is free today stays free.');
+  assert.equal(detail, 'One key turns on Pro in every Zovo extension, for life. USD 19 once.\n\nYou used the free try of Merge PDFs on this computer.\nJoins PDFs into one new PDF.\n\nIt also turns on Page tools and Highlights of all PDFs here. Everything that is free today stays free.');
   assert.doesNotMatch(detail, /\b22\b|\b86\b|\b79\b/);
   assert.doesNotMatch(detail, /refund|How to buy|USD 69|USD 70|a month/i);
   const g = fakeVscode({ info: (msg, rest) => { if (rest[0] && rest[0].modal) detail = rest[0].detail; return undefined; } });
@@ -637,7 +637,7 @@ const refOf = (u) => new URL(u).searchParams.get('client_reference_id');
 const WORKER_HINT = 'VS Code will ask to open license.zovo.one, our Stripe checkout. Choose Open.';
 
 test('CARD2 getPro with card_buy_url: one pick, 4 rows in order, title + one hint line; nothing opens until a pick', async () => {
-  assert.equal(IDX.MODULE_VERSION, '2026-11-14.offer');
+  assert.equal(IDX.MODULE_VERSION, '2026-11-15.tries1');
   const f = pickSpy(fakeVscode(), undefined);
   const pro = mk(f, { cardBuyUrl: CARD, commandPrefix: 'hexViewer' });
   await pro.ready;

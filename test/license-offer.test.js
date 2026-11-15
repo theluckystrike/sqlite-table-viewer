@@ -91,14 +91,20 @@ const mk = (f, extra = {}) => IDX.createLicense({
 const refOf = (u) => new URL(u).searchParams.get('client_reference_id');
 
 test('OFFER module version and exports', () => {
-  assert.equal(IDX.MODULE_VERSION, '2026-11-14.offer');
+  assert.equal(IDX.MODULE_VERSION, '2026-11-15.tries1');
   assert.equal(IDX.VALUE_LINE, 'One key turns on Pro in every Zovo extension, for life. USD 19 once.');
   assert.equal(IDX.SELLER_LINE, 'The card page shows BeLikeNative, our payments account.');
   assert.equal(IDX.ACTIVATE_ERROR, 'This link has no valid Zovo Pro key. Use Copy key on the license page.');
-  assert.equal(IDX.triesCount(2), '2 of 3 free tries used');
-  assert.equal(IDX.triesCount(9), '3 of 3 free tries used');
-  assert.equal(IDX.triesUsedLine(3, 'Extract Strings'), 'You used the 3 free tries of Extract Strings on this computer.');
-  assert.equal(IDX.triesUsedLine(1, 'Extract Strings'), 'Extract Strings: 1 of 3 free tries used');
+  // TRIES1 (15 Nov): 1 free try per Pro tool; the texts follow the number
+  assert.equal(IDX.TRIES_MAX, 1);
+  assert.equal(IDX.triesCount(0), '0 of 1 free try used');
+  assert.equal(IDX.triesCount(9), '1 of 1 free try used');
+  assert.equal(IDX.triesUsedLine(1, 'Extract Strings'), 'You used the free try of Extract Strings on this computer.');
+  assert.equal(IDX.triesUsedLine(3, 'Extract Strings'), 'You used the free try of Extract Strings on this computer.', 'an old count of 2 or 3 reads the same');
+  // a listing that still counts 3 (pro_info.triesMax): the old words
+  assert.equal(IDX.triesCount(2, 3), '2 of 3 free tries used');
+  assert.equal(IDX.triesUsedLine(3, 'Extract Strings', 3), 'You used the 3 free tries of Extract Strings on this computer.');
+  assert.equal(IDX.triesUsedLine(1, 'Extract Strings', 3), 'Extract Strings: 1 of 3 free tries used');
   assert.equal(IDX.langParam('pt-BR'), 'pt-br');
   assert.equal(IDX.langParam('zh_CN'), 'zh-cn');
   assert.equal(IDX.langParam('en'), 'en');
@@ -214,42 +220,48 @@ test('activate link arriving right after the window regains focus: no "Back from
   assert.match(g.log.info[0].msg, /^Back from the checkout\?/);
 });
 
-test('Pro panel: value line first, the tries of the clicked tool, N of 3 used for the others, seller line last', async () => {
+test('Pro panel: value line first, the tries of the clicked tool, N of 1 used for the others, seller line last', async () => {
   const f = fakeVscode();
   const p = mk(f);
   await p.ready;
-  await f.context.globalState.update('hexViewer.proTrial', { checksums: 3, entropy: 1 });
-  await p.requirePro('Checksums', { detail: 'Computes hashes.', triesUsed: 3, toolId: 'checksums' });
+  await f.context.globalState.update('hexViewer.proTrial', { checksums: 1, entropy: 1 });
+  await p.requirePro('Checksums', { detail: 'Computes hashes.', triesUsed: 1, toolId: 'checksums' });
   const { msg, detail, buttons } = f.log.modal[0];
   assert.equal(msg, 'Checksums is part of Zovo Pro.');
   assert.equal(detail, [
     'One key turns on Pro in every Zovo extension, for life. USD 19 once.',
-    'You used the 3 free tries of Checksums on this computer.\nComputes hashes.',
-    'Other Pro tools in Hex Viewer:\nEntropy and Byte Histogram: 1 of 3 free tries used\nExtract Strings: 0 of 3 free tries used',
+    'You used the free try of Checksums on this computer.\nComputes hashes.',
+    'Other Pro tools in Hex Viewer:\nEntropy and Byte Histogram: 1 of 1 free try used\nExtract Strings: 0 of 1 free try used',
     'Everything that is free today stays free.',
     'VS Code will ask to open license.zovo.one, our Stripe checkout. Choose Open.\nThe card page shows BeLikeNative, our payments account.',
   ].join('\n\n'));
   assert.deepEqual(buttons, ['Pay by card (USD 19)', 'Get Zovo Pro with GitHub Sponsors', 'Pay with PayPal', 'Enter a key', 'Not now (tell us why)']);
   assert.doesNotMatch(detail, /\b(22|79|86)\b/, 'no count of extensions');
   // the clicked tool is left out by its title when the product passes no toolId
-  const d2 = p.panelDetail('Extract Strings', { triesUsed: 3 });
-  assert.match(d2, /Checksums of File: 3 of 3 free tries used\nEntropy and Byte Histogram: 1 of 3 free tries used/);
+  const d2 = p.panelDetail('Extract Strings', { triesUsed: 1 });
+  assert.match(d2, /Checksums of File: 1 of 1 free try used\nEntropy and Byte Histogram: 1 of 1 free try used/);
   assert.doesNotMatch(d2, /Extract Strings: /);
   assert.ok(d2.startsWith(IDX.VALUE_LINE));
-  // a tool with tries left (a product may show the panel early): "<tool>: 2 of 3 free tries used"
-  assert.match(p.panelDetail('Extract Strings', { triesUsed: 2 }), /\n\nExtract Strings: 2 of 3 free tries used\n\n/);
+  // a user who used 2 of the old 3 tries: the Pro panel reads "used the free try" (nobody sees "2 of 1")
+  assert.match(p.panelDetail('Extract Strings', { triesUsed: 2 }), /\n\nYou used the free try of Extract Strings on this computer\.\n\n/);
+  await f.context.globalState.update('hexViewer.proTrial', { checksums: 3, entropy: 2 });
+  assert.match(p.panelDetail('Extract Strings', { triesUsed: 1 }), /Checksums of File: 1 of 1 free try used\nEntropy and Byte Histogram: 1 of 1 free try used/);
+  // a listing that still counts 3 sets pro_info.triesMax: the old numbers
+  const p3 = mk(f, { proInfo: { ...INFO, triesMax: 3 } });
+  assert.match(p3.panelDetail('Extract Strings', { triesUsed: 2 }), /\n\nExtract Strings: 2 of 3 free tries used\n\n/);
+  assert.match(p3.panelDetail('Extract Strings', { triesUsed: 3 }), /You used the 3 free tries of Extract Strings on this computer\.[^]*Checksums of File: 3 of 3 free tries used\nEntropy and Byte Histogram: 2 of 3 free tries used/);
   // refund line (owner value) sits before free stays free
   assert.match(mk(f, { refundDays: '14' }).panelDetail('Checksums', { triesUsed: 3 }), /\n\nNot happy\? Full refund within 14 days\. Everything that is free today stays free\./);
   // older Pro tools with no entry in the tries list are still named (Hex: Nested fields, Bookmarks, ...)
   const o = mk(fakeVscode(), { proTools: ['Checksums', 'Entropy and byte histogram', 'Bookmarks and notes', 'Compare report export'] });
   const od = o.panelDetail('Bookmarks and notes', { triesUsed: 3, toolId: 'bookmarks' });
   assert.match(od, /\n\nIt also turns on Compare report export here\. Everything that is free today stays free\./);
-  assert.match(od, /Checksums of File: 0 of 3 free tries used/);
+  assert.match(od, /Checksums of File: 0 of 1 free try used/);
   assert.doesNotMatch(od, /turns on [^\n]*(Checksums|Entropy|Bookmarks)/);
   // no tries store: the tool names as before, no tries numbers
   const n = mk(fakeVscode(), { proInfo: null, proTools: ['Checksums', 'Bookmarks'] }).panelDetail('Checksums', { triesUsed: 3 });
   assert.match(n, /\n\nIt also turns on Bookmarks here\. Everything that is free today stays free\./);
-  assert.doesNotMatch(n, /of 3 free tries used/);
+  assert.doesNotMatch(n, /of \d free tr(y|ies) used/);
   // nothing on the free path: building the facade shows nothing
   assert.equal(fakeVscode().log.info.length, 0);
 });

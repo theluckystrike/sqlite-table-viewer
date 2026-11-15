@@ -1,11 +1,12 @@
 'use strict';
 
-const DEFAULT_TRIES = 3;
+// TRIES1 (15 Nov, owner decision 09:40): 1 free try per Pro tool (was 3).
+const DEFAULT_TRIES = 1;
 const CLOSED_KEY = 'zovo.reach1.closed';
 
 function triesLabel(left) {
   const n = Math.max(0, Number(left) || 0);
-  return n === DEFAULT_TRIES ? '3 free tries' : `${n} ${n === 1 ? 'try' : 'tries'} left`;
+  return n === DEFAULT_TRIES ? `${n} free ${n === 1 ? 'try' : 'tries'}` : `${n} ${n === 1 ? 'try' : 'tries'} left`;
 }
 
 function remainingTries(globalState, key, tools, maximum = DEFAULT_TRIES) {

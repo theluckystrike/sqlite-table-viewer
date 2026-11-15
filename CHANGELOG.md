@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.8 (2026-11-15)
+
+- Pro tools now have 1 free try each (before: 3). Each Pro tool still runs fully once on this computer. The next use opens the Zovo Pro window, and only after you click the tool.
+- If you already used a Pro tool once or more, its next use opens that window. A key or Zovo Pro you already have keeps working.
+- The Pro tools row, the status bar list, the Zovo Pro tab and the Pro window now count 1 free try ("1 free try", "0 of 1 free try used").
+- The Pro tools row and the status bar list show the new count as soon as a Pro tool has used its free try.
+- Prices and free features are unchanged. Nothing new shows on open.
+
 ## 0.4.7 (2026-11-14)
 
 - After paying by card, "Open in VS Code" on the license page turns Zovo Pro on here in one click, with one message. VS Code asks first whether SQLite Editor may open the link. A link with a broken or wrong key changes nothing and shows one error. "Copy key" and "Enter a key" still work.

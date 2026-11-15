@@ -273,14 +273,14 @@ test('VS Code flow: ER diagram writes 3 files and uses one try; Escape at the sa
   const bytes = fs.readFileSync(db);
   h.queue.save.push(undefined); // Escape
   assert.equal(await h.tools.erd(h.uri(db)), false);
-  assert.equal(h.pro.triesLeft('erd'), 3);
+  assert.equal(h.pro.triesLeft('erd'), 1);
   h.queue.save.push(h.uri(path.join(dir, 'shop-schema.md')));
   assert.equal(await h.tools.erd(h.uri(db)), true, h.calls.error.join('\n'));
   for (const f of ['shop-schema.md', 'shop-er.svg', 'shop-er.mmd']) assert.ok(fs.statSync(path.join(dir, f)).size > 100, f);
   assert.match(fs.readFileSync(path.join(dir, 'shop-er.mmd'), 'utf8'), /customers \|\|--o\{ orders/);
-  assert.equal(h.pro.triesLeft('erd'), 2);
+  assert.equal(h.pro.triesLeft('erd'), 0);
   assert.deepEqual(h.calls.opened, [path.join(dir, 'shop-schema.md')]);
-  assert.match(h.calls.status[0], /Free try 1 of 3/);
+  assert.match(h.calls.status[0], /Free try 1 of 1 used, that was the last one/);
   assert.ok(fs.readFileSync(db).equals(bytes), 'the database file was not changed');
   assert.deepEqual(fs.readdirSync(dir).filter(f => f.endsWith('.part')), []);
 });
@@ -298,7 +298,7 @@ test('VS Code flow: compare writes the report and the sync script and opens both
   h.queue.save.push(h.uri(path.join(dir, 'x-compare.md')));
   assert.equal(await h.tools.compare(h.uri(a)), false);
   assert.match(h.calls.error[0], /junk\.db is not a SQLite database/);
-  assert.equal(h.pro.triesLeft('compare'), 3);
+  assert.equal(h.pro.triesLeft('compare'), 1);
   assert.ok(!fs.existsSync(path.join(dir, 'x-compare.md')) && !fs.existsSync(path.join(dir, 'x-sync.sql')));
   // Escape in the B dialog
   h.queue.open.push(undefined);
@@ -313,7 +313,7 @@ test('VS Code flow: compare writes the report and the sync script and opens both
   assert.match(script, /UPDATE "customers" SET "name" = 'Bob', "note" = NULL WHERE "id" = 2;/);
   assert.deepEqual(h.calls.opened, [path.join(dir, 'a-vs-b-compare.md'), path.join(dir, 'a-vs-b-sync.sql')]);
   assert.match(h.calls.info.at(-1), /The sync script was not run\./);
-  assert.equal(h.pro.triesLeft('compare'), 2);
+  assert.equal(h.pro.triesLeft('compare'), 0);
   // B on disk is unchanged until someone runs the script
   const bdb = new SQL.Database(fs.readFileSync(b));
   assert.equal(bdb.exec('SELECT name FROM customers WHERE id = 2')[0].values[0][0], 'Robert');
@@ -322,11 +322,12 @@ test('VS Code flow: compare writes the report and the sync script and opens both
   assert.equal(runCompare(adb, bdb).same, true);
 });
 
-test('VS Code flow: export all to xlsx and CSV; after 3 tries the 4th start shows the dialog and runs nothing', { skip: !hasWorker && 'run npm run build first' }, async () => {
+test('VS Code flow: export all to xlsx and CSV; after the 1 free try (TRIES2) the next start shows the dialog and runs nothing', { skip: !hasWorker && 'run npm run build first' }, async () => {
   const h = harness();
   const db = path.join(dir, 'exp.db');
   writeDb(db, SCHEMA_A);
   for (let i = 1; i <= 3; i++) {
+    if (i > 1) h.store.delete('sqliteTableViewer.proTries'); // TRIES2 (1 free try per tool): give the try back to test each format
     const out = path.join(dir, `exp-${i}.xlsx`);
     h.queue.pick.push(i === 2 ? 'csv' : 'xlsx');
     if (i === 2) h.queue.open.push([h.uri(path.join(dir))]); else h.queue.save.push(h.uri(out));
@@ -339,6 +340,6 @@ test('VS Code flow: export all to xlsx and CSV; after 3 tries the 4th start show
   const before = h.calls.pick.length;
   assert.equal(await h.tools.exportAll(h.uri(db)), false);
   assert.equal(h.calls.modal.length, 1);
-  assert.match(h.calls.modal[0], /^Export all tables: \{"detail":"Writes every table to one Excel workbook.*"triesUsed":3,"toolId":"exportAll"\}$/); // EXEC14 structured panel text; OFFER: toolId
+  assert.match(h.calls.modal[0], /^Export all tables: \{"detail":"Writes every table to one Excel workbook.*"triesUsed":1,"toolId":"exportAll"\}$/); // EXEC14 structured panel text; OFFER: toolId
   assert.equal(h.calls.pick.length, before, 'no format list after Escape in the dialog');
 });

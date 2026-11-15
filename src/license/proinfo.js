@@ -44,7 +44,13 @@ const clean = (v) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slic
 // info = { triesKey, tools: [{ id, title, line }] } (config.js pro_info or the createLicense option proInfo).
 // proTools = plain titles (older products) when there is no info. Returns [{ id, title, line, left }]; left is a
 // number only when a tries key and a tool id are known, else null.
-function toolsWithTries(info, globalState, proTools = [], maximum = 3) {
+// TRIES1: maximum = info.triesMax when the listing sets it, else TRIES_MAX (1 free try per Pro tool since 15 Nov).
+const TRIES_MAX = 1;
+function triesMaxOf(info) {
+  const m = info && Number(info.triesMax);
+  return Number.isInteger(m) && m >= 1 && m <= 99 ? m : TRIES_MAX;
+}
+function toolsWithTries(info, globalState, proTools = [], maximum = triesMaxOf(info)) {
   const list = info && Array.isArray(info.tools) && info.tools.length
     ? info.tools.map((t) => ({ id: clean(t && t.id), title: clean(t && t.title), line: clean(t && t.line) }))
     : (Array.isArray(proTools) ? proTools : []).map((t) => ({ id: '', title: clean(t), line: '' }));
@@ -292,5 +298,5 @@ function createInfoPanel({ vscode, context, crypto, product, info, proTools, pri
 
 module.exports = {
   PROINFO_VERSION, VIEW_TYPE, LISTING_RE, SELLER, CARD_BUTTON, OTHER_BUTTON, ENTER_KEY_COMMAND,
-  listingOf, refOf, toolsWithTries, triesText, renderHtml, createInfoPanel, localeOf, STRINGS,
+  listingOf, refOf, toolsWithTries, triesText, TRIES_MAX, triesMaxOf, renderHtml, createInfoPanel, localeOf, STRINGS,
 };

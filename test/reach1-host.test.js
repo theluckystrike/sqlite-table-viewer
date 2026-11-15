@@ -22,7 +22,7 @@ function fakeVscode(log) {
   };
 }
 
-function setup({ left = () => 3, pro = false, enabled = true } = {}) {
+function setup({ left = () => 1, pro = false, enabled = true } = {}) {
   const log = [];
   const vscode = fakeVscode(log);
   const context = { subscriptions: [] };
@@ -39,15 +39,15 @@ function fakePanel() {
 
 test('reach1: module version is 2026-11-12.reach1', () => {
   const lic = require(path.join(root, 'src', process.env.ZOVO_LICENSE_DIR || 'license', 'index.js'));
-  assert.strictEqual(lic.MODULE_VERSION, '2026-11-14.offer'); // OFFERAPPLY: offer module
+  assert.strictEqual(lic.MODULE_VERSION, '2026-11-15.tries1'); // TRIES2: 1 free try per Pro tool (OFFERAPPLY: offer module)
 });
 
-test('reach1: tries labels in the row (3 free tries, N tries left, 0 tries left)', () => {
-  const counts = { 0: 3, 1: 2, 2: 0 };
+test('reach1: tries labels in the row (1 free try, 0 tries left; TRIES2)', () => {
+  const counts = { 0: 1, 1: 0, 2: 0 };
   const { r } = setup({ left: (id) => counts[TOOLS.findIndex((t) => t.id === id)] ?? 1 });
   const html = r.rowHtml('file:///tmp/a');
-  assert.match(html, /3 free tries/);
-  if (TOOLS.length > 1) assert.match(html, /2 tries left/);
+  assert.match(html, /1 free try/);
+  if (TOOLS.length > 1) assert.match(html, /0 tries left/);
   if (TOOLS.length > 2) assert.match(html, /0 tries left/);
   for (const t of TOOLS) assert.ok(html.includes(`command:${PREFIX}.zovoPro.${t.id}?`), t.id);
   assert.match(html, /Get Zovo Pro/);
@@ -57,10 +57,11 @@ test('reach1: tries labels in the row (3 free tries, N tries left, 0 tries left)
   assert.doesNotMatch(html, /<script|onclick=/i);
 });
 
-test('reach1: one try used shows "2 tries left", one left shows "1 try left"', () => {
+test('reach1: a fresh tool shows "1 free try", a used one "0 tries left" (TRIES2)', () => {
+  assert.strictEqual(host.MODULE.DEFAULT_TRIES, 1);
+  assert.strictEqual(host.MODULE.triesLabel(1), '1 free try');
+  assert.strictEqual(host.MODULE.triesLabel(0), '0 tries left');
   assert.strictEqual(host.MODULE.triesLabel(2), '2 tries left');
-  assert.strictEqual(host.MODULE.triesLabel(1), '1 try left');
-  assert.strictEqual(host.MODULE.triesLabel(3), '3 free tries');
 });
 
 test('reach1: surface tags: Explorer click runs with ctx, row click with toolbar, then clears', async () => {
@@ -119,16 +120,16 @@ test('reach1: no row with no tools, with Pro on, or with the Pro setting off', (
 });
 
 test('reach1: live labels after a tool run (refresh posts the new row)', async () => {
-  let left = 3;
+  let left = 1;
   const { r, vscode } = setup({ left: () => left });
   const p = fakePanel();
   r.slot(p, 'file:///a');
-  left = 2;
+  left = 0;
   const t = TOOLS[0];
   if (typeof t.ctx !== 'function' && typeof t.view !== 'function') {
     await vscode._commands.get(`${PREFIX}.zovoPro.${t.id}`)({ surface: 'toolbar', uri: 'file:///a' });
   } else r.refresh();
-  assert.match(p.sent.at(-1).html, /2 tries left/);
+  assert.match(p.sent.at(-1).html, /0 tries left/);
   p.dispose();
   r.refresh();
   assert.strictEqual(p.sent.filter((m) => m.type === 'zovo-reach1').length, 1, 'no message to a closed viewer');
@@ -153,4 +154,20 @@ test('reach1: package.json has one "Zovo Pro: <tool>" command per tool, hidden f
   const hide = `${PREFIX}.zovoPro.hideRow`;
   assert.ok(palette.some((m) => m.command === hide && m.when === 'false'), 'the close command is hidden from the palette');
   assert.ok(!ctx.some((m) => m.command === hide), 'the close command is not in the Explorer menu');
+});
+
+test('reach1 (TRIES2): a viewer shown again gets the current row (its webview dropped the update while hidden)', () => {
+  let left = 1;
+  const { r } = setup({ left: () => left });
+  let viewFn = null;
+  const p = { sent: [], visible: true, webview: { postMessage(m) { p.sent.push(m); return Promise.resolve(true); } }, onDidDispose() {}, onDidChangeViewState(fn) { viewFn = fn; } };
+  assert.match(r.slot(p, 'file:///w/a'), /1 free try/);
+  p.visible = false; left = 0;
+  viewFn({ webviewPanel: p });
+  assert.strictEqual(p.sent.filter((m) => m.type === 'zovo-reach1').length, 0, 'nothing sent to a hidden viewer');
+  p.visible = true;
+  viewFn({ webviewPanel: p });
+  const last = p.sent.filter((m) => m.type === 'zovo-reach1').at(-1);
+  assert.ok(last, 'sent when shown');
+  assert.match(last.html, /0 tries left/);
 });

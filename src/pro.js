@@ -3,8 +3,8 @@
 // report and a SQL sync script that is never run here), ER diagram and schema document (SVG, Mermaid, Markdown),
 // and export every table in one go (an Excel workbook or one CSV file per table).
 //
-// Each Pro tool can be used 3 times for free on this computer. A try counts only when the tool wrote its files:
-// Escape in a dialog or an error costs nothing. After the 3 tries, starting the tool shows one explanation with the
+// Each Pro tool can be used once for free on this computer (TRIES2, was 3 times). A try counts only when the tool wrote its files:
+// Escape in a dialog or an error costs nothing. After the free try (1 per tool since TRIES2, was 3), starting the tool shows one explanation with the
 // ways to unlock (GitHub Sponsors, PayPal for a key, or a key; all from the shared module in src/license). Nothing
 // about Pro shows when a database opens, and there is no timer and no reminder.
 //
@@ -18,7 +18,7 @@ const { createLicense } = require('./license');
 
 const PRO_ENABLED = true;
 const SKU = 'sqlite-pro';
-const FREE_TRIES = 3;
+const FREE_TRIES = 1; // TRIES2 (15 Nov): 1 free try per Pro tool (was 3). Users with 1 or more tries used see the Pro panel next.
 const TRIES_KEY = 'sqliteTableViewer.proTries';
 const SECTION = 'sqliteTableViewer';
 
@@ -68,6 +68,7 @@ function createPro({ vscode, context, enabled = PRO_ENABLED, license, tries = FR
   }
 
   const used = tool => { const t = (context.globalState && context.globalState.get(TRIES_KEY, {})) || {}; return Number(t[tool] || 0); };
+  const usedFns = new Set(); // TRIES2: the Pro tools row redraws when a try is used (else it keeps "1 free try")
 
   return {
     enabled: !!enabled,
@@ -77,6 +78,7 @@ function createPro({ vscode, context, enabled = PRO_ENABLED, license, tries = FR
     license: lic,
     state,
     onDidChange(fn) { listeners.add(fn); return { dispose: () => listeners.delete(fn) }; },
+    onDidUse(fn) { usedFns.add(fn); return { dispose: () => usedFns.delete(fn) }; },
     /** True: every 0.3.0 feature is free. Kept for the old call sites in editHost.js. */
     isPro: () => true,
     async require() { return true; },
@@ -102,6 +104,7 @@ function createPro({ vscode, context, enabled = PRO_ENABLED, license, tries = FR
       const t = Object.assign({}, context.globalState.get(TRIES_KEY, {}));
       t[tool] = Number(t[tool] || 0) + 1;
       await context.globalState.update(TRIES_KEY, t);
+      for (const fn of usedFns) { try { fn(tool); } catch { /* a listener error never blocks the tool */ } }
       const left = Math.max(0, tries - t[tool]);
       const name = (TOOLS[tool] || { name: tool }).name;
       if (vscode.window && vscode.window.setStatusBarMessage) {

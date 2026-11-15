@@ -8,7 +8,7 @@ Open a .db or .sqlite file in VS Code as a table, then edit cells, run SQL or im
 - SQL, views, indexes and triggers, and a live reload from the -wal file.
 - 1,000,000 CSV rows import in about 2 seconds.
 
-Zovo Pro is USD 19 once and turns on the Pro tools in every Zovo extension on your computer. Here it adds database compare with a sync script, ER diagrams and export of every table at once, with 3 free tries each. Pay by card, no account needed ([what is free and what is Pro](#free-and-zovo-pro)).
+Zovo Pro is USD 19 once and turns on the Pro tools in every Zovo extension on your computer. Here it adds database compare with a sync script, ER diagrams and export of every table at once, with 1 free try each. Pay by card, no account needed ([what is free and what is Pro](#free-and-zovo-pro)).
 
 ## More about it
 
@@ -90,11 +90,11 @@ People who use SQLite tools in VS Code have reported these problems. The right c
 
 Everything in the sections above is free and stays free: opening, reading, the SQL tab, editing cells and rows, Save with a backup, CSV and TSV import with column transforms, the table tools, and export of the rows in view. There is no trial timer and no license banner, and nothing about Pro shows when a database opens.
 
-Zovo Pro is USD 19 once and unlocks the Pro tools in every Zovo extension. It adds three tools for work across a whole database. Each one can be used 3 times for free on each computer. A try counts only when the tool wrote its files; Escape or an error costs nothing. After that, starting the tool shows one dialog with Pay by card (USD 19, no account) first, then GitHub Sponsors (the "$19 one time" tier), Pay with PayPal (you get a license key) and Enter a key. Turn Pro on once: the other Zovo extensions on the same computer read it from `~/.zovo/pro.json` (readable only by you; the key, or your GitHub login and tier, never a token) and are Pro too, with no second sign-in or paste.
+Zovo Pro is USD 19 once and unlocks the Pro tools in every Zovo extension. It adds three tools for work across a whole database. Each one can be used once for free on each computer. The try counts only when the tool wrote its files; Escape or an error costs nothing. After that, starting the tool shows one dialog with Pay by card (USD 19, no account) first, then GitHub Sponsors (the "$19 one time" tier), Pay with PayPal (you get a license key) and Enter a key. Turn Pro on once: the other Zovo extensions on the same computer read it from `~/.zovo/pro.json` (readable only by you; the key, or your GitHub login and tier, never a token) and are Pro too, with no second sign-in or paste.
 
 "Zovo Pro, USD 19" links and "Zovo Pro: Get Zovo Pro" in the Command Palette open one short list: "Pay by card, USD 19, no account" comes first, then GitHub Sponsors, PayPal and "Enter a key". VS Code asks once before it opens the card checkout; choose Open. After you pay, the page shows your license key (it starts with `ZOVO1.`). Paste it with "Zovo Pro: Enter Zovo Pro license key".
 
-Start them from the DB tools button (with a small PRO badge) in the editor, the small "Pro tools" row under the toolbar (it shows the free tries left for each tool; × hides it until VS Code restarts), the Command Palette, or a right-click on a database file in the Explorer: "Zovo Pro: Compare SQLite Databases", "Zovo Pro: ER Diagram of the Database" and "Zovo Pro: Export All Tables to Excel or CSV".
+Start them from the DB tools button (with a small PRO badge) in the editor, the small "Pro tools" row under the toolbar (it shows the free try left for each tool; × hides it until VS Code restarts), the Command Palette, or a right-click on a database file in the Explorer: "Zovo Pro: Compare SQLite Databases", "Zovo Pro: ER Diagram of the Database" and "Zovo Pro: Export All Tables to Excel or CSV".
 
 | Pro tool | What you get |
 |---|---|

@@ -13,7 +13,7 @@
 //                               commandPrefix: 'pdfViewer', proTools: ['Page tools', 'Merge PDFs'] });
 //   await pro.ready;
 //   pro.isPro('pdf-pro');                                                      // sync
-//   if (await pro.requirePro('Merge PDFs', { detail: '...', triesUsed: 3 })) runIt();
+//   if (await pro.requirePro('Merge PDFs', { detail: '...', triesUsed: 1 })) runIt();
 //
 // Commands (registered when commandPrefix is set; package.json titles from PALETTE, category "Zovo Pro"):
 //   <prefix>.getPro              "Get Zovo Pro (USD 19 once, all 22 Zovo extensions)"
@@ -81,12 +81,17 @@
 //   exactly like Enter a key; a good key turns Pro on with one message (or the existing carry-over offer, which says
 //   the same and offers the other Zovo extensions). A missing, damaged, test-mode, expired or wrong-sku key changes
 //   nothing and shows one error. /license (CARD1) is unchanged. No network.
-// - The Pro panel (requirePro): the value line first, the tries used of the clicked tool and "N of 3 free tries used"
+// - The Pro panel (requirePro): the value line first, the tries used of the clicked tool and "N of 1 free try used"
 //   for each other Pro tool of the listing (config.js pro_info), the seller line last. "Pay by card (USD 19)" goes
 //   straight to the license Worker page (it says what the info tab said); the info tab still opens from Get Zovo Pro.
 // - "Not now (tell us why)", only in the Pro panel and only with the license Worker as card_buy_url: opens
 //   <card_buy_url>?nn=1&ref=<card tag>&lang=<VS Code language>, where the buyer picks a reason (ACT1 counts it).
 // - Card links (Pay by card, team) to the license Worker add &lang=<VS Code display language>.
+//
+// TRIES1 (15 Nov, owner decision 09:40, lanes TRIES1/TRIES2): 1 free try per Pro tool (was 3). TRIES_MAX = 1 here, in
+// proinfo.js and in reach1.js (DEFAULT_TRIES). The texts follow the number: "You used the free try of <tool> on this
+// computer.", "<tool>: 0 of 1 free try used", the info tab's "1 free try left" and the row's "1 free try". A listing
+// that still counts more sets config.js pro_info.triesMax (apply.sh copies triesMax from the proinfo JSON).
 
 const crypto = require('crypto');
 const fs = require('fs');
@@ -104,7 +109,7 @@ const PRICE = { one: 19, team: 59, seats: 5 };
 // The public issue form where a PayPal buyer sends the transaction id (owner watches it; the key goes by email).
 const KEY_REQUEST_URL = 'https://github.com/theluckystrike/zovo-plugin-factory/issues/new?template=zovo-pro-key.yml';
 const RETURN_MS = 2 * 60 * 60 * 1000;
-const MODULE_VERSION = '2026-11-14.offer';
+const MODULE_VERSION = '2026-11-15.tries1';
 const BRAND = 'Zovo Pro';
 // Zovo VS Code listings with Pro tools (F, XSELL2 gallery read 2026-11-10 05:46). config.js pro_extensions overrides.
 const PRO_EXTENSIONS = 22;
@@ -148,16 +153,20 @@ const REF_RE = /^[A-Za-z0-9_-]{1,199}$/;
 const VALUE_LINE = `One key turns on Pro in every Zovo extension, for life. USD ${PRICE.one} once.`;
 const SELLER_LINE = 'The card page shows BeLikeNative, our payments account.';
 const NOT_NOW_LABEL = 'Not now (tell us why)';
-const TRIES_MAX = 3;
+// TRIES1 (15 Nov, owner decision 09:40): 1 free try per Pro tool (was 3). config.js pro_info.triesMax overrides it
+// for a listing that still counts more.
+const TRIES_MAX = proinfo.TRIES_MAX;
 const ACTIVATE_ERROR = 'This link has no valid Zovo Pro key. Use Copy key on the license page.';
 const WORKER_BUY_RE = /^https:\/\/license(-test)?\.zovo\.one\/buy\//;
-// "2 of 3 free tries used"; all used: "You used the 3 free tries of <tool> on this computer."
+// "0 of 1 free try used" ("2 of 3 free tries used" with 3); all used: "You used the free try of <tool> on this
+// computer." ("You used the 3 free tries of <tool> ..." with 3).
+const triesWord = (max) => (max === 1 ? 'try' : 'tries');
 function triesCount(used, max = TRIES_MAX) {
   const n = Math.max(0, Math.min(max, Math.floor(Number(used) || 0)));
-  return `${n} of ${max} free tries used`;
+  return `${n} of ${max} free ${triesWord(max)} used`;
 }
 function triesUsedLine(used, tool, max = TRIES_MAX) {
-  if ((Number(used) || 0) >= max) return `You used the ${max} free tries of ${tool} on this computer.`;
+  if ((Number(used) || 0) >= max) return max === 1 ? `You used the free try of ${tool} on this computer.` : `You used the ${max} free tries of ${tool} on this computer.`;
   return `${tool}: ${triesCount(used, max)}`;
 }
 // The VS Code display language for ?lang= ('en', 'de', 'pt-br', 'zh-cn'); '' when unknown or odd.
@@ -821,9 +830,10 @@ function createLicense(o) {
     const pi = proInfoCfg && typeof proInfoCfg === 'object' ? proInfoCfg : null;
     if (!pi || !pi.triesKey) return [];
     const f = String(feature || '').toLowerCase();
-    return proinfo.toolsWithTries(pi, context && context.globalState, [], TRIES_MAX)
+    const max = proinfo.triesMaxOf(pi);
+    return proinfo.toolsWithTries(pi, context && context.globalState, [], max)
       .filter((t) => t.left !== null && !(toolId && t.id === toolId) && t.title.toLowerCase() !== f)
-      .map((t) => ({ title: t.title, used: TRIES_MAX - t.left }));
+      .map((t) => ({ title: t.title, used: max - t.left }));
   }
 
   // The panel text (CONV3 fix 4). detail: string, or { detail, triesUsed, tools, toolId }.
@@ -836,14 +846,14 @@ function createLicense(o) {
     const parts = [];
     if (full) parts.push(VALUE_LINE);
     const head = [];
-    if (Number.isInteger(opt.triesUsed) && opt.triesUsed > 0) head.push(triesUsedLine(opt.triesUsed, feature));
+    if (Number.isInteger(opt.triesUsed) && opt.triesUsed > 0) head.push(triesUsedLine(opt.triesUsed, feature, proinfo.triesMaxOf(proInfoCfg)));
     if (opt.detail) head.push(opt.detail);
     if (head.length) parts.push(head.join('\n'));
     if (full) {
       const refund = /^\d{1,3}$/.test(refundDays) && Number(refundDays) > 0 ? `Not happy? Full refund within ${Number(refundDays)} days. ` : '';
       const tried = Array.isArray(opt.tools) ? [] : otherToolsTried(feature, typeof opt.toolId === 'string' ? opt.toolId : '');
       if (tried.length) {
-        parts.push([`Other Pro tools in ${product}:`, ...tried.map((t) => `${t.title}: ${triesCount(t.used)}`)].join('\n'));
+        parts.push([`Other Pro tools in ${product}:`, ...tried.map((t) => `${t.title}: ${triesCount(t.used, proinfo.triesMaxOf(proInfoCfg))}`)].join('\n'));
         // proTools with no entry in the tries list (older Pro tools of the listing) are still named, as before
         const listed = proinfo.toolsWithTries(proInfoCfg, null, []).map((t) => t.title.toLowerCase());
         const f = String(feature || '').toLowerCase();

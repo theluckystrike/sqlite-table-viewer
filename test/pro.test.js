@@ -1,11 +1,11 @@
 'use strict';
-// Zovo Pro switch (0.4.0): Pro is on for the three new tools only. The 0.3.0 table tools stay free. 3 free tries per
+// Zovo Pro switch (0.4.0): Pro is on for the three new tools only. The 0.3.0 table tools stay free. 1 free try (TRIES2, was 3) per
 // tool, a try is used only after the files were written, Escape in the dialog costs nothing, showProFeatures hides.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { createPro, PRO_ENABLED, FEATURES, TOOLS, TRIES_KEY } = require('../src/pro');
+const { createPro, PRO_ENABLED, FEATURES, TOOLS, TRIES_KEY, FREE_TRIES } = require('../src/pro');
 const pkg = require('../package.json');
 
 function fakeVscode({ show = true } = {}) {
@@ -51,46 +51,45 @@ test('Pro is on in 0.4.0, but the 0.3.0 table tools stay free (require always sa
   assert.deepEqual(Object.keys(TOOLS).sort(), ['compare', 'erd', 'exportAll']);
 });
 
-test('3 free tries per tool; a try is used by spend() only, after the files were written', async () => {
+test('1 free try per tool (TRIES2); a try is used by spend() only, after the files were written', async () => {
   const v = fakeVscode();
   const lic = fakeLicense(false);
   const ctx = fakeContext();
   const pro = createPro({ vscode: v, context: ctx, license: lic });
   // allow() alone (the user pressed Escape later, or the job failed) uses nothing
   for (let i = 0; i < 5; i++) assert.equal(await pro.allow('compare'), true);
-  assert.equal(pro.triesLeft('compare'), 3);
-  for (let i = 1; i <= 3; i++) {
+  assert.equal(pro.triesLeft('compare'), 1);
+  for (let i = 1; i <= 1; i++) {
     assert.equal(await pro.allow('compare'), true);
-    assert.equal(await pro.spend('compare'), 3 - i);
+    assert.equal(await pro.spend('compare'), 1 - i);
   }
   assert.equal(pro.triesLeft('compare'), 0);
   assert.equal(lic.asked.length, 0, 'no dialog during the free tries');
-  assert.match(v.status[0], /Free try 1 of 3 used \(2 left\)/);
-  assert.match(v.status[2], /Free try 3 of 3 used, that was the last one/);
+  assert.match(v.status[0], /Free try 1 of 1 used, that was the last one/);
   // tries are per tool
-  assert.equal(pro.triesLeft('erd'), 3);
+  assert.equal(pro.triesLeft('erd'), 1);
   assert.equal(await pro.allow('erd'), true);
-  assert.deepEqual(ctx.store.get(TRIES_KEY), { compare: 3 });
+  assert.deepEqual(ctx.store.get(TRIES_KEY), { compare: 1 });
 });
 
-test('4th use: one dialog that names USD 19; Escape (false) costs nothing and runs nothing', async () => {
+test('2nd use (TRIES2: 1 free try): one dialog that names USD 19; Escape (false) costs nothing and runs nothing', async () => {
   const v = fakeVscode();
   const lic = fakeLicense(false);
   const ctx = fakeContext();
   const pro = createPro({ vscode: v, context: ctx, license: lic });
-  for (let i = 0; i < 3; i++) await pro.spend('erd');
+  for (let i = 0; i < 1; i++) await pro.spend('erd');
   assert.equal(await pro.allow('erd'), false);
   assert.equal(lic.asked.length, 1);
   assert.equal(lic.asked[0][0], 'ER diagram and schema document');
-  // EXEC14: structured panel text; the shared module writes "You used the 3 free tries" and the USD 19 paragraph.
-  assert.equal(lic.asked[0][1].triesUsed, 3);
+  // EXEC14: structured panel text; the shared module writes "You used the free try" and the USD 19 paragraph.
+  assert.equal(lic.asked[0][1].triesUsed, 1);
   assert.match(lic.asked[0][1].detail, /^Writes an ER diagram/);
   const { createLicense } = require('../src/license');
   const real = createLicense({ vscode: { window: {}, commands: { registerCommand: () => ({ dispose() {} }) } }, context: { subscriptions: [], secrets: { get: async () => undefined, onDidChange: () => ({ dispose() {} }) }, globalState: { get: () => undefined, update: async () => {} } }, sku: 'sqlite-pro', name: 'Zovo', product: 'SQLite Editor', proTools: ['Compare databases', 'ER diagram and schema document', 'Export all tables'] });
   const text = real.panelDetail('ER diagram and schema document', lic.asked[0][1]);
-  assert.match(text, /^One key turns on Pro in every Zovo extension, for life\. USD 19 once\.\n\nYou used the 3 free tries of ER diagram and schema document on this computer\./); // OFFERAPPLY: value line first
+  assert.match(text, /^One key turns on Pro in every Zovo extension, for life\. USD 19 once\.\n\nYou used the free try of ER diagram and schema document on this computer\./); // OFFERAPPLY: value line first
   assert.match(text, /It also turns on Compare databases here\./); // OFFER: tools with a tries line are not named again
-  assert.deepEqual(ctx.store.get(TRIES_KEY), { erd: 3 }, 'Escape did not change the count');
+  assert.deepEqual(ctx.store.get(TRIES_KEY), { erd: 1 }, 'Escape did not change the count');
   lic.setAnswer(true); // unlocked in the dialog
   lic.pro = true;
   assert.equal(await pro.allow('erd'), true);
@@ -125,7 +124,7 @@ test('showProFeatures=false hides the Pro UI unless licensed; the change applies
 });
 
 test('package.json: Pro commands and license commands follow proVisible; settings; name, id and engine kept', () => {
-  assert.equal(pkg.version, '0.4.7'); // 0.4.7 (OFFERAPPLY); 0.4.6 (CYCLE3); 0.4.5 (CYCLE2A)
+  assert.equal(pkg.version, '0.4.8'); // 0.4.8 (TRIES2); 0.4.7 (OFFERAPPLY); 0.4.6 (CYCLE3); 0.4.5 (CYCLE2A)
   assert.equal(pkg.name, 'sqlite-table-viewer');
   assert.equal(pkg.publisher, 'zovo');
   assert.equal(pkg.displayName, 'SQLite Viewer & Editor, SQLite3 Database Browser'); // RANK14 rename, live in 0.4.2
@@ -192,10 +191,35 @@ test('price text: USD 19 in README, CHANGELOG and the dialog text; never USD 15'
   // README first screen (0.4.5 CYCLE2A, LIST2): main use, the recording, 3 free bullets, then the Zovo Pro line.
   const top = readme.slice(0, readme.indexOf('## More about it'));
   assert.ok(top.length > 0, 'first screen ends at More about it');
-  assert.match(top, /^Zovo Pro is USD 19 once and turns on the Pro tools in every Zovo extension on your computer\..*with 3 free tries each\. Pay by card, no account needed/m);
+  assert.match(top, /^Zovo Pro is USD 19 once and turns on the Pro tools in every Zovo extension on your computer\..*with 1 free try each\. Pay by card, no account needed/m);
   assert.strictEqual((top.match(/^- /gm) || []).length, 3, '3 free bullets');
   assert.ok(top.indexOf('list2-first.gif') < top.indexOf('Zovo Pro is USD 19'), 'recording before the Pro line');
   assert.ok(top.lastIndexOf('\n- ') < top.indexOf('Zovo Pro is USD 19'), 'free bullets before the Pro line');
   assert.match(readme, /## Free and Zovo Pro/);
   assert.match(fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8'), /## 0\.4\.0[\s\S]*USD 19 once/);
+});
+
+test('TRIES2: 1 free try per Pro tool; a tool used before (old count 1, 2 or 3) opens the Pro panel on the next use', async () => {
+  assert.equal(FREE_TRIES, 1);
+  const v = fakeVscode();
+  const lic = fakeLicense(false);
+  const ctx = fakeContext();
+  await ctx.globalState.update(TRIES_KEY, { compare: 3, erd: 2, exportAll: 1 });
+  const pro = createPro({ vscode: v, context: ctx, license: lic });
+  for (const t of ['compare', 'erd', 'exportAll']) {
+    assert.equal(pro.triesLeft(t), 0, t);
+    assert.equal(await pro.allow(t), false, t);
+  }
+  assert.deepEqual(lic.asked.map((a) => a[1].triesUsed), [1, 1, 1]);
+  lic.setAnswer(true); // the real module returns true for a Pro user
+  lic.pro = true;
+  assert.equal(await pro.allow('compare'), true, 'a key keeps working');
+});
+
+test('TRIES2: onDidUse fires when a try is used (the Pro tools row redraws at once)', async () => {
+  const pro = createPro({ vscode: fakeVscode(), context: fakeContext(), license: fakeLicense(false) });
+  const seen = [];
+  pro.onDidUse(t => seen.push([t, pro.triesLeft(t)]));
+  await pro.spend('erd');
+  assert.deepEqual(seen, [['erd', 0]]);
 });

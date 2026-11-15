@@ -79,7 +79,7 @@ const mk = (f, extra = {}) => IDX.createLicense({
 
 // ---- pure helpers ----
 test('PROINFO version and surfaces', () => {
-  assert.equal(IDX.MODULE_VERSION, '2026-11-14.offer');
+  assert.equal(IDX.MODULE_VERSION, '2026-11-15.tries1');
   assert.equal(P.PROINFO_VERSION, '2026-11-13.proinfo');
   for (const s of ['toolbar', 'ctx', 'panel', 'title', 'status', 'pick', 'footer', 'palette']) assert.ok(IDX.SURFACES.includes(s), s);
   assert.equal(IDX.surfaceOf('pick'), 'pick');
@@ -99,9 +99,16 @@ test('refOf: <install id>_<surface>_<listing>, bad listing falls back to the CAR
 
 test('toolsWithTries reads the listing tries store; triesText words', () => {
   const gs = { get: (k) => (k === 'hexViewer.proTrial' ? { checksums: 1, strings: 3 } : undefined) };
+  // TRIES1: 1 free try per Pro tool; an old count of 2 or 3 reads as 0 left
+  assert.equal(P.TRIES_MAX, 1);
   const t = P.toolsWithTries(INFO, gs);
-  assert.deepEqual(t.map((x) => [x.id, x.left]), [['checksums', 2], ['strings', 0]]);
-  assert.equal(P.toolsWithTries(INFO, { get: () => undefined })[0].left, 3);
+  assert.deepEqual(t.map((x) => [x.id, x.left]), [['checksums', 0], ['strings', 0]]);
+  assert.equal(P.toolsWithTries(INFO, { get: () => undefined })[0].left, 1);
+  // pro_info.triesMax (a listing that still counts 3)
+  assert.deepEqual(P.toolsWithTries({ ...INFO, triesMax: 3 }, gs).map((x) => x.left), [2, 0]);
+  assert.equal(P.triesMaxOf({ triesMax: 'x' }), 1);
+  assert.equal(P.triesMaxOf({ triesMax: 0 }), 1);
+  assert.equal(P.triesMaxOf(null), 1);
   // older product: titles only, no tries shown
   const old = P.toolsWithTries(null, gs, ['Merge PDFs', 'Split PDF']);
   assert.deepEqual(old.map((x) => [x.title, x.left]), [['Merge PDFs', null], ['Split PDF', null]]);
@@ -114,12 +121,12 @@ test('toolsWithTries reads the listing tries store; triesText words', () => {
 });
 
 test('renderHtml: the facts the buyer needs, two buttons, strict CSP, no remote content, escaped text', () => {
-  const html = P.renderHtml({ product: 'Hex Viewer', tools: P.toolsWithTries(INFO, { get: () => ({ checksums: 2 }) }), nonce: 'abc123', trust: 'VS Code will ask to open license.zovo.one, our Stripe checkout. Choose Open.' });
+  const html = P.renderHtml({ product: 'Hex Viewer', tools: P.toolsWithTries(INFO, { get: () => ({ checksums: 1 }) }), nonce: 'abc123', trust: 'VS Code will ask to open license.zovo.one, our Stripe checkout. Choose Open.' });
   for (const want of [
     'One key turns on Pro in every Zovo extension, for life. USD 19 once.',
     'Team: 5 seats USD 59.',
     'Pro tools in Hex Viewer',
-    'Checksums of File', 'CRC-32, MD5 and SHA hashes', '1 free try left', 'Extract Strings', '3 free tries left',
+    'Checksums of File', 'CRC-32, MD5 and SHA hashes', 'no free tries left', 'Extract Strings', '1 free try left',
     'Your key shows on the next page. Click Open in VS Code and Pro turns on.', 'Or click Copy key',
     'Zovo Pro: Enter a key',
     'Made by Zovo. The seller name on the card page is BeLikeNative.',
@@ -157,7 +164,7 @@ test('Get Zovo Pro opens the info panel first: nothing at activation, no browser
   assert.equal(p.options.enableCommandUris, false);
   assert.deepEqual(p.options.localResourceRoots, []);
   assert.ok(p.webview.html.includes('Checksums of File'));
-  assert.ok(p.webview.html.includes('3 free tries left'));
+  assert.ok(p.webview.html.includes('1 free try left'));
   assert.deepEqual(f.log.opened, [], 'the browser waits for Pay by card');
   assert.equal(f.log.info.length + f.log.warn.length + f.log.picks.length, 0, 'no toast, no popup, no pick');
   assert.equal(f.global.size, 0, 'no install id until a card click');
@@ -281,12 +288,13 @@ test('the panel shows the tries left at each open', async () => {
   const f = fakeVscode();
   const pro = mk(f);
   await pro.getPro('toolbar');
-  assert.ok(f.log.panels[0].webview.html.includes('3 free tries left'));
-  await f.context.globalState.update('hexViewer.proTrial', { checksums: 3, strings: 1 });
+  assert.ok(f.log.panels[0].webview.html.includes('1 free try left'));
+  assert.ok(!f.log.panels[0].webview.html.includes('3 free tries left'));
+  await f.context.globalState.update('hexViewer.proTrial', { checksums: 1 });
   await pro.getPro('toolbar');
   const h = f.log.panels[0].webview.html;
   assert.ok(h.includes('no free tries left'));
-  assert.ok(h.includes('2 free tries left'));
+  assert.ok(h.includes('1 free try left'));
 });
 
 test('panel language follows vscode.env.language; tool names, lines and the command stay English', async () => {

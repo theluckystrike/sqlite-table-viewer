@@ -61,7 +61,7 @@ function fakePanel(active) {
   };
 }
 
-function setup({ left = () => 3, pro = false, enabled = true, pick, tools = TOOLS } = {}) {
+function setup({ left = () => 1, pro = false, enabled = true, pick, tools = TOOLS } = {}) {
   const vscode = fakeVscode({ pick });
   const context = { subscriptions: [] };
   const state = { pro, enabled };
@@ -81,7 +81,7 @@ test('cycle2a: the license module tags card links _title and _status', () => {
   assert.strictEqual(lic.surfaceOf({ surface: 'toolbar' }), 'toolbar', 'REACH1 tags unchanged');
   assert.strictEqual(lic.surfaceOf(uriOf('file:///a')), 'menu', 'Explorer and editor menus unchanged');
   assert.strictEqual(lic.surfaceOf('statusbar'), 'footer', 'the old footer alias stays');
-  assert.strictEqual(lic.MODULE_VERSION, '2026-11-14.offer'); // OFFERAPPLY: offer module
+  assert.strictEqual(lic.MODULE_VERSION, '2026-11-15.tries1'); // TRIES2: 1 free try per Pro tool (OFFERAPPLY: offer module)
 });
 
 test('cycle2a: nothing shows at activation: no item, no pick, no message', () => {
@@ -102,7 +102,7 @@ test('cycle2a: the status bar item shows only while one of our viewers is the ac
   a.focus(true);
   assert.strictEqual(item.visible, true, 'viewer active');
   assert.match(item.text, /Pro tools/);
-  assert.match(item.tooltip, /3 free tries/);
+  assert.match(item.tooltip, /1 free try/);
   for (const t of TOOLS) assert.ok(item.tooltip.includes(t.title), t.title);
   a.focus(false);
   assert.strictEqual(item.visible, false, 'another tab active');
@@ -136,7 +136,7 @@ test('cycle2a: hidden with Pro on, with the Pro setting off, and after the row c
 });
 
 test('cycle2a: the pick lists each Pro tool with its tries, then Get Zovo Pro', async () => {
-  const counts = [3, 2, 0];
+  const counts = [1, 0, 0];
   const { r, vscode } = setup({ left: (id) => counts[TOOLS.findIndex((t) => t.id === id)] ?? 1 });
   r.slot(fakePanel(true), uriOf('file:///w/report.bin'));
   await vscode._commands.get(`${PREFIX}.zovoPro.status`)();
@@ -144,8 +144,8 @@ test('cycle2a: the pick lists each Pro tool with its tries, then Get Zovo Pro', 
   assert.ok(ui, 'a quick pick after the click');
   const labels = ui.list.filter((x) => x.kind !== -1).map((x) => x.label);
   assert.deepStrictEqual(labels, [...TOOLS.map((t) => t.title), 'Get Zovo Pro']);
-  assert.strictEqual(ui.list[0].description, '3 free tries');
-  if (TOOLS.length > 1) assert.strictEqual(ui.list[1].description, '2 tries left');
+  assert.strictEqual(ui.list[0].description, '1 free try');
+  if (TOOLS.length > 1) assert.strictEqual(ui.list[1].description, '0 tries left');
   assert.match(ui.list.at(-1).description, /USD 19 once/);
   assert.match(ui.opts.placeHolder, /report\.bin/);
   assert.strictEqual(vscode._log.length, 0, 'Escape runs nothing');
