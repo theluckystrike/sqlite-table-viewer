@@ -18,6 +18,13 @@
 // Both open one quick pick: each Pro tool with its free tries, then Get Zovo Pro. A card checkout started from
 // there carries <install id>_status or <install id>_title. Free tools stay free.
 const reach1 = require('./license/reach1');
+// CONV4 (wave18, 17 Nov 2026, REACH1 pick 1; module 2026-11-16.conv3, as the CONV3 hosts):
+// - Right after a free try counts (from the row, the Explorer, the title bar, the status bar or the palette), the row
+//   shows one more line: "You used your free try of <tool> on <file>. Zovo Pro keeps it on, USD 19 once. See Zovo Pro".
+//   The link opens the license Worker page directly, tagged <install id>_pick_<listing>. It is a line in the row, never
+//   a popup, toast or modal. It goes with the row's close button, and it is gone when Pro is on.
+// - A viewer tab that comes back gets the current row (the tab reloads the HTML it was opened with when its webview
+//   was not kept), so the line and the tries labels are right there too.
 
 let current = null; // the surface of the tool run in progress: 'ctx', 'toolbar', 'title' or 'status'
 // Surfaces a click inside the editor can carry (CYCLE2A adds the title bar menu and the status bar item).
@@ -72,7 +79,7 @@ function script(nonce) {
 
 /** The row's CSS in a style element (nonce optional, for pages whose CSP needs it). */
 function style(nonce) {
-  return `<style${nonce ? ` nonce="${nonce}"` : ''}>${CSS}</style>`;
+  return `<style${nonce ? ` nonce="${nonce}"` : ''}>${CSS}${reach1.USED_CSS}</style>`;
 }
 
 function isUri(u) {
@@ -91,6 +98,15 @@ function createReach1({ vscode, context, prefix, tools, triesLeft, isPro, enable
   const rowTools = list.map((t) => ({ id: t.id, title: t.title, command: commandOf(t) }));
   const views = new Map(); // webview panel -> document uri
   let closed = false;
+  // CONV4: the result line after a free try (license/reach1.js createUsedTracker); the file of the run in progress and
+  // of the viewer seen last name the file of the try.
+  const used = reach1.createUsedTracker({ globalState: context && context.globalState, tools: list, triesOf: (t) => triesLeft(t.id) });
+  try { used.base(); } catch (e) { /* the line is optional */ }
+  let runUri = null;
+  let lastUri = null;
+  function noteTry(uri) {
+    try { used.check(uri || runUri || activeUri() || lastUri); } catch (e) { /* never stop a tool because of the line */ }
+  }
 
   function rowHtml(uri) {
     if (closed || !list.length) return '';
@@ -104,17 +120,22 @@ function createReach1({ vscode, context, prefix, tools, triesLeft, isPro, enable
       const args = encodeURIComponent(JSON.stringify([{ surface: 'toolbar', uri: String(uri) }])).replace(/'/g, '%27');
       html = html.split(TOOLBAR_ARGS).join(args);
     }
-    return html
+    const row = html
       .replace('<button class="zovo-reach1-close" type="button"', `<a class="zovo-reach1-close" role="button" href="command:${hideCommand}" title="Hide the Pro tools row until VS Code restarts"`)
       .replace(/<\/button><\/nav>$/, '</a></nav>');
+    // CONV4: the result line after a free try, as the row's last line
+    const line = used.note ? reach1.renderUsedLine(used.note, prefix) : '';
+    return line ? row.replace(/<\/nav>$/, `${line}</nav>`) : row;
   }
 
   /** The slot for the viewer's toolbar; registers the panel for live label updates. */
   function slot(panel, uri) {
+    if (uri) lastUri = uri; // CONV4: a viewer that opens is the one in front
     if (panel && !views.has(panel)) {
       views.set(panel, uri);
       if (typeof panel.onDidDispose === 'function') panel.onDidDispose(() => { views.delete(panel); updateEntry(); });
       if (typeof panel.onDidChangeViewState === 'function') panel.onDidChangeViewState(() => {
+        if (panel.active && views.has(panel)) lastUri = views.get(panel); // CONV4: a try from the palette names this file
         updateEntry();
         // TRIES2: a webview that is not kept while hidden drops the row update sent meanwhile (a tool that opens its
         // output in a new tab) and reloads its first HTML when shown: send the current row again.
@@ -127,6 +148,7 @@ function createReach1({ vscode, context, prefix, tools, triesLeft, isPro, enable
 
   /** Send the current row (new tries labels, or empty after close or unlock) to every open viewer. */
   function refresh() {
+    noteTry(); // CONV4: a free try that counted since the last redraw gives the result line
     updateEntry();
     for (const [panel, uri] of views) {
       try { panel.webview.postMessage({ type: 'zovo-reach1', html: rowHtml(uri) }); } catch (e) { /* disposed */ }
@@ -148,12 +170,17 @@ function createReach1({ vscode, context, prefix, tools, triesLeft, isPro, enable
     const target = surface === 'ctx' ? (t.ctx || t.view) : (t.view || t.ctx);
     const prev = current;
     current = surface === 'palette' ? null : surface;
+    const prevUri = runUri;
+    runUri = uri || null; // CONV4: the file of this run names the try
+    try { used.base(); } catch (e) { /* optional */ }
     try {
       if (typeof target === 'function') return await target(uri, uris);
       const a = surface === 'ctx' ? [uri, uris] : uri ? [uri] : [];
       return await vscode.commands.executeCommand(target, ...a);
     } finally {
       current = prev;
+      noteTry(uri);
+      runUri = prevUri;
       refresh();
     }
   }
@@ -259,7 +286,7 @@ function createReach1({ vscode, context, prefix, tools, triesLeft, isPro, enable
   /** Command ids a viewer's webview needs in enableCommandUris. */
   function commandUris() { return [...rowTools.map((t) => t.command), hideCommand, `${prefix}.getPro`]; }
 
-  return { rowHtml, slot, refresh, register, entries, pickTool, activeUri, commandUris, run, tools: rowTools, hideCommand, titleCommand, statusCommand, entryKey, get statusItem() { return item; }, get closed() { return closed; } };
+  return { rowHtml, slot, refresh, register, entries, pickTool, activeUri, commandUris, run, tools: rowTools, hideCommand, titleCommand, statusCommand, entryKey, get statusItem() { return item; }, get closed() { return closed; }, get usedNote() { return used.note; } };
 }
 
 module.exports = { createReach1, currentSurface, withSurface, script, style, CSS, MODULE: reach1 };

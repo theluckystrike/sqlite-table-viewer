@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.11 (2026-11-17)
+
+- Right after you use the free try of a Zovo Pro tool, the Pro tools row in the viewer shows one line: "You used your free try of <tool> on <file>. Zovo Pro keeps it on, USD 19 once. See Zovo Pro". It is a line in the row, not a popup. The row's close button hides it.
+- The Zovo Pro window after the free try is shorter. It names the tool and the file of your free try, and its first button is "See Zovo Pro (USD 19 once)". That button opens the same Zovo Pro page on license.zovo.one as before.
+- "Zovo Pro, USD 19" in the viewer footer opens that Zovo Pro page directly. The "Zovo Pro" tab still opens from the Command Palette.
+- No price change. Free features stay free. Each Pro tool still has 1 free try. Nothing shows when a file opens.
+
 ## 0.4.10 (2026-11-15)
 
 - "Get Zovo Pro" in the Pro tools row and in the status bar Pro tools list now opens the Zovo Pro buy page on license.zovo.one directly, the same page the Pro panel's "Pay by card" opens. The "Zovo Pro" tab still opens from the Command Palette. Nothing opens unless you click.

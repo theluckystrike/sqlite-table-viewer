@@ -99,6 +99,14 @@
 //   card button already does (OFFER). Only with the license Worker as card_buy_url (never a direct Stripe link). The
 //   info tab stays for the palette and every other surface (footer, title, ctx, menu, pick, pill, support).
 // - The palette title has no count of extensions: "Get Zovo Pro (USD 19 once, all Zovo extensions)".
+// CONV3 (wave18, 16 Nov 2026, REACH1 picks 2 and 4):
+// - The footer link "Zovo Pro, USD 19" opens the Worker buy page directly too (DIRECT_SURFACES + footer), tagged
+//   <install id>_footer_<listing>. The info tab stays for the palette, the title bar, the Explorer and the tool picks.
+// - A click on a link that passes { surface, direct: true } (the REACH1 result line "See Zovo Pro", surface pick) also
+//   opens the Worker page directly. Other pick rows keep the info tab.
+// - The Pro panel's primary button reads "See Zovo Pro (USD 19 once)" when card_buy_url is the license Worker. It opens
+//   the same Worker page as before (a page that says what Zovo Pro is, not the Stripe page). With a direct Stripe link
+//   the button stays "Pay by card (USD 19)", because that click goes to Stripe.
 
 const crypto = require('crypto');
 const fs = require('fs');
@@ -116,7 +124,7 @@ const PRICE = { one: 19, team: 59, seats: 5 };
 // The public issue form where a PayPal buyer sends the transaction id (owner watches it; the key goes by email).
 const KEY_REQUEST_URL = 'https://github.com/theluckystrike/zovo-plugin-factory/issues/new?template=zovo-pro-key.yml';
 const RETURN_MS = 2 * 60 * 60 * 1000;
-const MODULE_VERSION = '2026-11-15.conv2';
+const MODULE_VERSION = '2026-11-16.conv3';
 const BRAND = 'Zovo Pro';
 // Zovo VS Code listings with Pro tools (F, XSELL2 gallery read 2026-11-10 05:46). config.js pro_extensions overrides.
 const PRO_EXTENSIONS = 22;
@@ -125,6 +133,8 @@ const BUY_LABEL = `Get Zovo Pro, USD ${PRICE.one}`;
 const CARD_LABEL = 'Pay by card';
 // CARD1: the Stripe card rail (funding.json card_buy_url). Only our license Worker or a Stripe Payment Link.
 const CARD_BUY_LABEL = `Pay by card (USD ${PRICE.one})`;
+// CONV3: the panel's primary button when the card link is the license Worker (its page comes before Stripe).
+const SEE_PRO_LABEL = `See Zovo Pro (USD ${PRICE.one} once)`;
 const SPONSORS_BUY_LABEL = 'Get Zovo Pro with GitHub Sponsors';
 const ENTER_KEY_LABEL = 'Enter a key';
 const CARD_BUY_RE = /^https:\/\/(license(-test)?\.zovo\.one\/buy\/[a-z0-9][a-z0-9-]{1,40}|buy\.stripe\.com\/[A-Za-z0-9_]{4,80})$/;
@@ -166,7 +176,13 @@ const TRIES_MAX = proinfo.TRIES_MAX;
 const ACTIVATE_ERROR = 'This link has no valid Zovo Pro key. Use Copy key on the license page.';
 const WORKER_BUY_RE = /^https:\/\/license(-test)?\.zovo\.one\/buy\//;
 // CONV2: clicks on these surfaces skip the info tab and open the Worker buy page (it shows the same facts).
-const DIRECT_SURFACES = ['toolbar', 'status'];
+// CONV3: + footer (REACH1 pick 4).
+const DIRECT_SURFACES = ['toolbar', 'status', 'footer'];
+// CONV3: true for a click argument that asks for the Worker page directly ({ surface, direct: true } or [{ ... }]).
+function directOf(arg) {
+  const a = Array.isArray(arg) ? arg[0] : arg;
+  return !!(a && typeof a === 'object' && !a.scheme && a.direct === true);
+}
 // "0 of 1 free try used" ("2 of 3 free tries used" with 3); all used: "You used the free try of <tool> on this
 // computer." ("You used the 3 free tries of <tool> ..." with 3).
 const triesWord = (max) => (max === 1 ? 'try' : 'tries');
@@ -482,7 +498,7 @@ function createLicense(o) {
   function buttons() {
     const out = [];
     if (cardBuyUrl) {
-      out.push(CARD_BUY_LABEL);
+      out.push(WORKER_BUY_RE.test(cardBuyUrl) ? SEE_PRO_LABEL : CARD_BUY_LABEL); // CONV3: the Worker page comes first
       if (paymentUrl) out.push(onSponsors() ? SPONSORS_BUY_LABEL : BUY_LABEL);
       if (paypalUrl) out.push(PAYPAL_LABEL);
       out.push(ENTER_KEY_LABEL);
@@ -536,7 +552,8 @@ function createLicense(o) {
     if (!cardBuyUrl) return openPayment();
     const surface = surfaceOf(arg, 'palette');
     // CONV2: the Pro tools row and the status bar pick go straight to the Worker page (it says what the tab says).
-    if (DIRECT_SURFACES.includes(surface) && WORKER_BUY_RE.test(cardBuyUrl)) return payByCard(surface);
+    // CONV3: + footer, and a link that passes { direct: true } (the REACH1 result line, surface pick).
+    if ((DIRECT_SURFACES.includes(surface) || directOf(arg)) && WORKER_BUY_RE.test(cardBuyUrl)) return payByCard(surface);
     if (infoOn()) { infoPanel.show({ surface }); return false; } // PROINFO: say what they buy before the browser
     return buyPick(surface);
   }
@@ -853,7 +870,7 @@ function createLicense(o) {
       .map((t) => ({ title: t.title, used: max - t.left }));
   }
 
-  // The panel text (CONV3 fix 4). detail: string, or { detail, triesUsed, tools, toolId }.
+  // The panel text (CONV3 fix 4). detail: string, or { detail, triesUsed, tools, toolId, value (CONV3 wave18) }.
   // OFFER: value line first; the clicked tool's tries; the other tools' tries (or their names); free stays free; the
   // other installed Zovo extensions; the trust line and the seller line last (card rail only).
   function panelDetail(feature, d) {
@@ -863,7 +880,10 @@ function createLicense(o) {
     const parts = [];
     if (full) parts.push(VALUE_LINE);
     const head = [];
-    if (Number.isInteger(opt.triesUsed) && opt.triesUsed > 0) head.push(triesUsedLine(opt.triesUsed, feature, proinfo.triesMaxOf(proInfoCfg)));
+    // CONV3: { value } (the REACH1 value line that names the tool and the file of the free try) takes the place of the
+    // "You used the free try of <tool> on this computer." line.
+    if (typeof opt.value === 'string' && opt.value.trim()) head.push(opt.value.trim().slice(0, 400));
+    else if (Number.isInteger(opt.triesUsed) && opt.triesUsed > 0) head.push(triesUsedLine(opt.triesUsed, feature, proinfo.triesMaxOf(proInfoCfg)));
     if (opt.detail) head.push(opt.detail);
     if (head.length) parts.push(head.join('\n'));
     if (full) {
@@ -907,7 +927,7 @@ function createLicense(o) {
     if (!pick) return false;
     if (pick === BUY_LABEL || pick === SPONSORS_BUY_LABEL) { await openPayment(); return false; }
     // OFFER: straight to the card link (the Worker page now says what the info tab said; WHY1: one screen less).
-    if (pick === CARD_LABEL || pick === CARD_BUY_LABEL) { await payByCard(surface ? { surface } : 'panel'); return false; }
+    if (pick === CARD_LABEL || pick === CARD_BUY_LABEL || pick === SEE_PRO_LABEL) { await payByCard(surface ? { surface } : 'panel'); return false; }
     if (pick === NOT_NOW_LABEL) { const u = notNowUrl(surfaceOf(surface ? { surface } : 'panel', 'panel')); if (u) await open(u); return false; }
     if (pick === ENTER_KEY_LABEL) return !!(await enterKey()).pro && isPro();
     if (pick === PAYPAL_LABEL) return payWithPayPal();
@@ -1026,8 +1046,8 @@ module.exports = {
   createLicense, createSharedRail, zovoTools, namesList, paletteCommands, readSharedFile, writeSharedFile, sharedFilePath,
   SPONSORS_ONE_TIME, PAYPAL_ME, PRICE, KEY_REQUEST_URL, MODULE_VERSION, CATEGORY, PRO_EXTENSIONS, SUPPORT_PRO_LABEL,
   BUY_LABEL, CARD_LABEL, PAYPAL_LABEL, PAID_LABEL, LABELS, CARRY_KEY, SHARED_ENV,
-  CARD_BUY_LABEL, SPONSORS_BUY_LABEL, ENTER_KEY_LABEL, CARD_BUY_RE,
-  SURFACES, DIRECT_SURFACES, PICK_TITLE, PICK_LABELS, PICK_CARD, surfaceOf, trustHint,
+  CARD_BUY_LABEL, SEE_PRO_LABEL, SPONSORS_BUY_LABEL, ENTER_KEY_LABEL, CARD_BUY_RE,
+  SURFACES, DIRECT_SURFACES, directOf, PICK_TITLE, PICK_LABELS, PICK_CARD, surfaceOf, trustHint,
   PICK_TEAM, proinfo,
   VALUE_LINE, SELLER_LINE, NOT_NOW_LABEL, ACTIVATE_ERROR, TRIES_MAX, triesUsedLine, triesCount, langParam,
 };

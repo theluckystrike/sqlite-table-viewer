@@ -513,7 +513,7 @@ test('wiring: TOOLS, Pro tools row, Zovo Pro tab, palette commands with (Pro) an
     assert.ok(config.pro_info.tools.some(t => t.id === id && t.title && t.line), `${id} in the Zovo Pro tab`);
   }
   assert.equal(config.pro_info.triesKey, TRIES_KEY);
-  assert.equal(pkg.version, '0.4.10');
+  assert.equal(pkg.version, '0.4.11'); // CONV4 (was 0.4.10)
   const cmds = new Map(pkg.contributes.commands.map(c => [c.command, c]));
   const pal = pkg.contributes.menus.commandPalette;
   for (const id of ['sqliteTableViewer.sqlFile.runStatement', 'sqliteTableViewer.sqlFile.runFile', 'sqliteTableViewer.followForeignKeys']) {

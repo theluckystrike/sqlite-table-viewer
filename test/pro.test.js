@@ -87,8 +87,8 @@ test('2nd use (TRIES2: 1 free try): one dialog that names USD 19; Escape (false)
   const { createLicense } = require('../src/license');
   const real = createLicense({ vscode: { window: {}, commands: { registerCommand: () => ({ dispose() {} }) } }, context: { subscriptions: [], secrets: { get: async () => undefined, onDidChange: () => ({ dispose() {} }) }, globalState: { get: () => undefined, update: async () => {} } }, sku: 'sqlite-pro', name: 'Zovo', product: 'SQLite Editor', proTools: ['Compare databases', 'ER diagram and schema document', 'Export all tables'] });
   const text = real.panelDetail('ER diagram and schema document', lic.asked[0][1]);
-  assert.match(text, /^One key turns on Pro in every Zovo extension, for life\. USD 19 once\.\n\nYou used the free try of ER diagram and schema document on this computer\./); // OFFERAPPLY: value line first
-  assert.match(text, /It also turns on Compare databases here\./); // OFFER: tools with a tries line are not named again
+  assert.match(text, /^One key turns on Pro in every Zovo extension, for life\. USD 19 once\.\n\nYou tried ER diagram and schema document once for free\. Zovo Pro keeps it on for every file, with the other 4 Pro tools of SQLite Editor\./); // OFFERAPPLY: value line first; CONV4: the short panel's value line (was "You used the free try of ... on this computer.")
+  assert.doesNotMatch(text, /It also turns on|free tr(y|ies) used/); // CONV4 (short panel, tools: []): the value line counts the other Pro tools instead (OFFER listed them here)
   assert.deepEqual(ctx.store.get(TRIES_KEY), { erd: 1 }, 'Escape did not change the count');
   lic.setAnswer(true); // unlocked in the dialog
   lic.pro = true;
@@ -124,7 +124,7 @@ test('showProFeatures=false hides the Pro UI unless licensed; the change applies
 });
 
 test('package.json: Pro commands and license commands follow proVisible; settings; name, id and engine kept', () => {
-  assert.equal(pkg.version, '0.4.10'); // 0.4.10 (CONV2); 0.4.9 (PROVAL3); 0.4.8 (TRIES2); 0.4.7 (OFFERAPPLY); 0.4.6 (CYCLE3); 0.4.5 (CYCLE2A)
+  assert.equal(pkg.version, '0.4.11'); // 0.4.11 (CONV4); 0.4.10 (CONV2); 0.4.9 (PROVAL3); 0.4.8 (TRIES2); 0.4.7 (OFFERAPPLY); 0.4.6 (CYCLE3); 0.4.5 (CYCLE2A)
   assert.equal(pkg.name, 'sqlite-table-viewer');
   assert.equal(pkg.publisher, 'zovo');
   assert.equal(pkg.displayName, 'SQLite Viewer & Editor, SQLite3 Database Browser'); // RANK14 rename, live in 0.4.2

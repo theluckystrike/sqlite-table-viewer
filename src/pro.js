@@ -12,6 +12,7 @@
 // backup, CSV import (with column transforms), export of the rows in view, and the table tools (add, rename and drop
 // columns, rename tables, find and replace). The old FEATURES keys below stay free: require() always says yes.
 const { withSurface } = require('./reach1Host');
+const reach1 = require('./license/reach1');
 //
 // sqliteTableViewer.showProFeatures = false hides the Pro button and commands unless a license is active.
 const { createLicense } = require('./license');
@@ -99,7 +100,11 @@ function createPro({ vscode, context, enabled = PRO_ENABLED, license, tries = FR
       if (licensed()) return lic.requirePro(t.name, withSurface({ detail: t.detail })); // refreshes a monthly sponsorship when it is due; no dialog
       if (used(tool) < tries) return true;
       // EXEC14: the shared module (buy path v2) adds the price, the other Pro tools, the count and "stays free".
-      return lic.requirePro(t.name, withSurface({ detail: t.detail, triesUsed: tries, toolId: tool })); // OFFER: toolId = proinfo tool id // REACH1: _toolbar/_ctx on the card link
+      // CONV4 (REACH1 pick 2, the Hex 0.3.14 panel, as CONV3): one value line names the tool and the file of the free
+      // try (license/reach1.js valueLine, the file kept by the Pro tools row; module { value }), then the tool's text.
+      // tools: [] drops the "N of 1 free try used" list (the row and the status bar still show each tool's free try).
+      const value = reach1.valueLine({ tool: t.name, file: reach1.triedOn(context.globalState, tool), tried: true, others: Object.keys(TOOLS).length - 1, product: 'SQLite Editor' });
+      return lic.requirePro(t.name, withSurface({ detail: t.detail, value, triesUsed: tries, toolId: tool, tools: [] })); // OFFER: toolId = proinfo tool id // REACH1: _toolbar/_ctx on the card link
     },
     /** The tool wrote its files: use one free try (nothing when Pro is unlocked). Returns the tries left. */
     async spend(tool) {
