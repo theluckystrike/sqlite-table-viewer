@@ -10,6 +10,13 @@ Open a .db or .sqlite file in VS Code as a table, then edit cells, run SQL or im
 
 Zovo Pro is USD 19 once and turns on the Pro tools in every Zovo extension on your computer. Here it adds database compare with a sync script, ER diagrams, export of every table at once, running statements from your .sql files with parameters, and following foreign keys from row to row, with 1 free try each. Pay by card, no account needed ([what is free and what is Pro](#free-and-zovo-pro)).
 
+## Teams and companies
+
+- Zovo Pro Team is the company licence: USD 59 once for a team of 5, one key, the Pro tools in every Zovo extension that has them. [See Zovo Pro Team](https://license.zovo.one/buy/zovo-pro-team?client_reference_id=readme-sqlite)
+- Commercial use is allowed.
+- The key is checked on your computer, so it works offline. No account and no subscription.
+- Invoice with your company name and tax ID on request: support@zovo.one.
+
 ## More about it
 
 <a href="https://raw.githubusercontent.com/theluckystrike/sqlite-table-viewer/main/images/edit-dark.png"><img src="https://raw.githubusercontent.com/theluckystrike/sqlite-table-viewer/main/images/edit-dark.png" alt="VS Code with chinook.db open on the Track table in editing mode. Three staged changes are listed as UPDATE statements above the grid, with Undo, Show SQL and Save buttons in the edit bar." width="100%"></a>

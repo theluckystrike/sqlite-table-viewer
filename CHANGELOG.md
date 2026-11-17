@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.12 (2026-11-17)
+
+- README: a new "Teams and companies" section. Zovo Pro Team (USD 59 once, a team of 5) is the company licence. Commercial use is allowed, the key works offline, and you can ask for an invoice with your tax ID.
+- No code change. Prices, the free try and the free features are unchanged. Nothing new shows on open.
+
 ## 0.4.11 (2026-11-17)
 
 - Right after you use the free try of a Zovo Pro tool, the Pro tools row in the viewer shows one line: "You used your free try of <tool> on <file>. Zovo Pro keeps it on, USD 19 once. See Zovo Pro". It is a line in the row, not a popup. The row's close button hides it.
