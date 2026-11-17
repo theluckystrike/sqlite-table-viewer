@@ -124,7 +124,7 @@ test('showProFeatures=false hides the Pro UI unless licensed; the change applies
 });
 
 test('package.json: Pro commands and license commands follow proVisible; settings; name, id and engine kept', () => {
-  assert.equal(pkg.version, '0.4.11'); // 0.4.11 (CONV4); 0.4.10 (CONV2); 0.4.9 (PROVAL3); 0.4.8 (TRIES2); 0.4.7 (OFFERAPPLY); 0.4.6 (CYCLE3); 0.4.5 (CYCLE2A)
+  assert.equal(pkg.version, '0.4.12'); // 0.4.12 (BIZ1); 0.4.11 (CONV4); 0.4.10 (CONV2); 0.4.9 (PROVAL3); 0.4.8 (TRIES2); 0.4.7 (OFFERAPPLY); 0.4.6 (CYCLE3); 0.4.5 (CYCLE2A)
   assert.equal(pkg.name, 'sqlite-table-viewer');
   assert.equal(pkg.publisher, 'zovo');
   assert.equal(pkg.displayName, 'SQLite Viewer & Editor, SQLite3 Database Browser'); // RANK14 rename, live in 0.4.2
@@ -189,7 +189,7 @@ test('price text: USD 19 in README, CHANGELOG and the dialog text; never USD 15'
   for (const f of files) assert.ok(!/USD\s*15\b/.test(fs.readFileSync(path.join(root, f), 'utf8')), f);
   const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
   // README first screen (0.4.5 CYCLE2A, LIST2): main use, the recording, 3 free bullets, then the Zovo Pro line.
-  const top = readme.slice(0, readme.indexOf('## More about it'));
+  const top = readme.slice(0, readme.indexOf('## Teams and companies')); // 0.4.12 (BIZ1): the Teams and companies section now ends the first screen
   assert.ok(top.length > 0, 'first screen ends at More about it');
   assert.match(top, /^Zovo Pro is USD 19 once and turns on the Pro tools in every Zovo extension on your computer\..*with 1 free try each\. Pay by card, no account needed/m);
   assert.strictEqual((top.match(/^- /gm) || []).length, 3, '3 free bullets');
