@@ -91,7 +91,7 @@ const mk = (f, extra = {}) => IDX.createLicense({
 const refOf = (u) => new URL(u).searchParams.get('client_reference_id');
 
 test('OFFER module version and exports', () => {
-  assert.equal(IDX.MODULE_VERSION, '2026-11-16.conv3');
+  assert.equal(IDX.MODULE_VERSION, '2026-11-17.conv6');
   assert.equal(IDX.VALUE_LINE, 'One key turns on Pro in every Zovo extension, for life. USD 19 once.');
   assert.equal(IDX.SELLER_LINE, 'The card page shows BeLikeNative, our payments account.');
   assert.equal(IDX.ACTIVATE_ERROR, 'This link has no valid Zovo Pro key. Use Copy key on the license page.');
@@ -232,10 +232,10 @@ test('Pro panel: value line first, the tries of the clicked tool, N of 1 used fo
     'One key turns on Pro in every Zovo extension, for life. USD 19 once.',
     'You used the free try of Checksums on this computer.\nComputes hashes.',
     'Other Pro tools in Hex Viewer:\nEntropy and Byte Histogram: 1 of 1 free try used\nExtract Strings: 0 of 1 free try used',
-    'Everything that is free today stays free.',
+    'Free features stay free. USD 19 once funds the Pro tools.',
     'VS Code will ask to open license.zovo.one, our Stripe checkout. Choose Open.\nThe card page shows BeLikeNative, our payments account.',
   ].join('\n\n'));
-  assert.deepEqual(buttons, ['See Zovo Pro (USD 19 once)', 'Get Zovo Pro with GitHub Sponsors', 'Pay with PayPal', 'Enter a key', 'Not now (tell us why)']);
+  assert.deepEqual(buttons, ['Pay USD 19 by card', 'See details', 'Get Zovo Pro with GitHub Sponsors', 'Pay with PayPal', 'Enter a key', 'Not now (tell us why)']);
   assert.doesNotMatch(detail, /\b(22|79|86)\b/, 'no count of extensions');
   // the clicked tool is left out by its title when the product passes no toolId
   const d2 = p.panelDetail('Extract Strings', { triesUsed: 1 });
@@ -251,16 +251,16 @@ test('Pro panel: value line first, the tries of the clicked tool, N of 1 used fo
   assert.match(p3.panelDetail('Extract Strings', { triesUsed: 2 }), /\n\nExtract Strings: 2 of 3 free tries used\n\n/);
   assert.match(p3.panelDetail('Extract Strings', { triesUsed: 3 }), /You used the 3 free tries of Extract Strings on this computer\.[^]*Checksums of File: 3 of 3 free tries used\nEntropy and Byte Histogram: 2 of 3 free tries used/);
   // refund line (owner value) sits before free stays free
-  assert.match(mk(f, { refundDays: '14' }).panelDetail('Checksums', { triesUsed: 3 }), /\n\nNot happy\? Full refund within 14 days\. Everything that is free today stays free\./);
+  assert.match(mk(f, { refundDays: '14' }).panelDetail('Checksums', { triesUsed: 3 }), /\n\nNot happy\? Full refund within 14 days\. Free features stay free\. USD 19 once funds the Pro tools\./);
   // older Pro tools with no entry in the tries list are still named (Hex: Nested fields, Bookmarks, ...)
   const o = mk(fakeVscode(), { proTools: ['Checksums', 'Entropy and byte histogram', 'Bookmarks and notes', 'Compare report export'] });
   const od = o.panelDetail('Bookmarks and notes', { triesUsed: 3, toolId: 'bookmarks' });
-  assert.match(od, /\n\nIt also turns on Compare report export here\. Everything that is free today stays free\./);
+  assert.match(od, /\n\nIt also turns on Compare report export here\. Free features stay free\. USD 19 once funds the Pro tools\./);
   assert.match(od, /Checksums of File: 0 of 1 free try used/);
   assert.doesNotMatch(od, /turns on [^\n]*(Checksums|Entropy|Bookmarks)/);
   // no tries store: the tool names as before, no tries numbers
   const n = mk(fakeVscode(), { proInfo: null, proTools: ['Checksums', 'Bookmarks'] }).panelDetail('Checksums', { triesUsed: 3 });
-  assert.match(n, /\n\nIt also turns on Bookmarks here\. Everything that is free today stays free\./);
+  assert.match(n, /\n\nIt also turns on Bookmarks here\. Free features stay free\. USD 19 once funds the Pro tools\./);
   assert.doesNotMatch(n, /of \d free tr(y|ies) used/);
   // nothing on the free path: building the facade shows nothing
   assert.equal(fakeVscode().log.info.length, 0);
@@ -299,7 +299,7 @@ test('Not now: Pro panel only; opens <card_buy_url>?nn=1&ref=<tag>&lang=<languag
 });
 
 test('?lang=: card and team links to the license Worker carry the VS Code language; Stripe links and odd values do not', async () => {
-  const f = fakeVscode({ modal: 'See Zovo Pro (USD 19 once)' });
+  const f = fakeVscode({ modal: 'See details' });
   f.vscode.env.language = 'pt-br';
   const p = mk(f);
   await p.ready;

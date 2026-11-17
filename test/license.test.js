@@ -211,7 +211,7 @@ test('facade unlock() with no rail id: the "I already paid" quick pick, GitHub S
 });
 
 test('EXEC14 order: panel [Get Zovo Pro, USD 19] [Pay with PayPal] [I already paid]; the paid pick lists Sponsors, key, other rails', async () => {
-  assert.equal(IDX.MODULE_VERSION, '2026-11-16.conv3');
+  assert.equal(IDX.MODULE_VERSION, '2026-11-17.conv6');
   const polar = { id: 'polar', label: 'Polar', ready: Promise.resolve(), isPro: () => false, unlock: async () => ({ pro: false, reason: 'cancelled' }) };
   let buttons;
   const f = fakeVscode({ info: (msg, rest) => { if (rest[0] && rest[0].modal) buttons = rest.slice(1); return undefined; } });
@@ -350,7 +350,7 @@ test('EXEC14 panel text: tries, detail, the other Pro tools, the count, free sta
   await pro.requirePro('Merge PDFs', { detail: 'Joins PDFs into one new PDF.', triesUsed: 1 });
   assert.equal(title, 'Merge PDFs is part of Zovo Pro.');
   // OFFER: the value line first, the tries of this tool by name, the other tools, free stays free (no count of extensions)
-  assert.equal(detail, 'One key turns on Pro in every Zovo extension, for life. USD 19 once.\n\nYou used the free try of Merge PDFs on this computer.\nJoins PDFs into one new PDF.\n\nIt also turns on Page tools and Highlights of all PDFs here. Everything that is free today stays free.');
+  assert.equal(detail, 'One key turns on Pro in every Zovo extension, for life. USD 19 once.\n\nYou used the free try of Merge PDFs on this computer.\nJoins PDFs into one new PDF.\n\nIt also turns on Page tools and Highlights of all PDFs here. Free features stay free. USD 19 once funds the Pro tools.');
   assert.doesNotMatch(detail, /\b22\b|\b86\b|\b79\b/);
   assert.doesNotMatch(detail, /refund|How to buy|USD 69|USD 70|a month/i);
   const g = fakeVscode({ info: (msg, rest) => { if (rest[0] && rest[0].modal) detail = rest[0].detail; return undefined; } });
@@ -507,14 +507,14 @@ test('CARD1 panel order with card_buy_url (CONV3: See Zovo Pro, USD 19 once), Gi
   await pro.ready;
   assert.equal(pro.cardBuyUrl, CARD);
   // OFFER: + Not now (tell us why), last, with the license Worker as card_buy_url
-  assert.deepEqual(pro.buttons(), ['See Zovo Pro (USD 19 once)', 'Get Zovo Pro with GitHub Sponsors', 'Pay with PayPal', 'Enter a key', 'Not now (tell us why)']);
+  assert.deepEqual(pro.buttons(), ['Pay USD 19 by card', 'See details', 'Get Zovo Pro with GitHub Sponsors', 'Pay with PayPal', 'Enter a key', 'Not now (tell us why)']);
   assert.equal(await pro.requirePro('Checksums', { triesUsed: 3 }), false);
-  assert.deepEqual(box.buttons, ['See Zovo Pro (USD 19 once)', 'Get Zovo Pro with GitHub Sponsors', 'Pay with PayPal', 'Enter a key', 'Not now (tell us why)']);
+  assert.deepEqual(box.buttons, ['Pay USD 19 by card', 'See details', 'Get Zovo Pro with GitHub Sponsors', 'Pay with PayPal', 'Enter a key', 'Not now (tell us why)']);
   assert.ok('hexViewer.payByCard' in f.log.commands);
   assert.equal(f.log.opened.length, 0); // nothing opens until a click
   // no PayPal link: the PayPal button goes, the rest keep their order
   const np = mk(fakeVscode(), { cardBuyUrl: CARD, paypalUrl: '' });
-  assert.deepEqual(np.buttons(), ['See Zovo Pro (USD 19 once)', 'Get Zovo Pro with GitHub Sponsors', 'Enter a key', 'Not now (tell us why)']);
+  assert.deepEqual(np.buttons(), ['Pay USD 19 by card', 'See details', 'Get Zovo Pro with GitHub Sponsors', 'Enter a key', 'Not now (tell us why)']);
   // a direct Stripe Payment Link cannot record a reason: no Not now
   assert.ok(!mk(fakeVscode(), { cardBuyUrl: 'https://buy.stripe.com/test_eVq3cw2oagsgeklaYZ43S0Q' }).buttons().includes('Not now (tell us why)'));
   // empty or foreign card_buy_url: the EXEC14 panel, no card command
@@ -528,7 +528,7 @@ test('CARD1 panel order with card_buy_url (CONV3: See Zovo Pro, USD 19 once), Gi
 
 test('CARD1 Pay by card opens card_buy_url with the stable random install id; arms the return message', async () => {
   const box = {};
-  const f = panelOf(box, 'See Zovo Pro (USD 19 once)');
+  const f = panelOf(box, 'See details');
   const pro = mk(f, { cardBuyUrl: CARD, commandPrefix: 'hexViewer' });
   await pro.ready;
   assert.equal(await pro.requirePro('Checksums'), false);
@@ -637,7 +637,7 @@ const refOf = (u) => new URL(u).searchParams.get('client_reference_id');
 const WORKER_HINT = 'VS Code will ask to open license.zovo.one, our Stripe checkout. Choose Open.';
 
 test('CARD2 getPro with card_buy_url: one pick, 4 rows in order, title + one hint line; nothing opens until a pick', async () => {
-  assert.equal(IDX.MODULE_VERSION, '2026-11-16.conv3');
+  assert.equal(IDX.MODULE_VERSION, '2026-11-17.conv6');
   const f = pickSpy(fakeVscode(), undefined);
   const pro = mk(f, { cardBuyUrl: CARD, commandPrefix: 'hexViewer' });
   await pro.ready;
@@ -719,7 +719,7 @@ test('CARD2 surfaces: footer, panel, palette, support, pill, menu tag the card l
   assert.ok(refOf(s.log.opened[0]).endsWith('_support'));
   // the Pro panel: card button -> panel (no pick)
   const box = {};
-  const pp = pickSpy(panelOf(box, 'See Zovo Pro (USD 19 once)'), undefined);
+  const pp = pickSpy(panelOf(box, 'See details'), undefined);
   await mk(pp, { cardBuyUrl: CARD }).requirePro('Checksums', { triesUsed: 3 });
   assert.equal(pp.log.picks.length, 0);
   assert.ok(refOf(pp.log.opened[0]).endsWith('_panel'));
@@ -734,7 +734,7 @@ test('CARD2 the Pro panel keeps its 4 buttons; the trust line ends the text; Spo
   const pro = mk(f, { cardBuyUrl: CARD });
   await pro.ready;
   assert.equal(await pro.requirePro('Checksums', { triesUsed: 3 }), false);
-  assert.deepEqual(box.buttons, ['See Zovo Pro (USD 19 once)', 'Get Zovo Pro with GitHub Sponsors', 'Pay with PayPal', 'Enter a key', 'Not now (tell us why)']);
+  assert.deepEqual(box.buttons, ['Pay USD 19 by card', 'See details', 'Get Zovo Pro with GitHub Sponsors', 'Pay with PayPal', 'Enter a key', 'Not now (tell us why)']);
   assert.deepEqual(f.log.opened, ['https://github.com/sponsors/theluckystrike/sponsorships?tier_id=679878']);
   assert.equal(f.log.picks.length, 0);
   const d = pro.panelDetail('Checksums', { triesUsed: 3 });

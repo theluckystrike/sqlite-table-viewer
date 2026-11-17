@@ -79,7 +79,7 @@ const mk = (f, extra = {}) => IDX.createLicense({
 
 // ---- pure helpers ----
 test('PROINFO version and surfaces', () => {
-  assert.equal(IDX.MODULE_VERSION, '2026-11-16.conv3');
+  assert.equal(IDX.MODULE_VERSION, '2026-11-17.conv6');
   assert.equal(P.PROINFO_VERSION, '2026-11-13.proinfo');
   for (const s of ['toolbar', 'ctx', 'panel', 'title', 'status', 'pick', 'footer', 'palette']) assert.ok(IDX.SURFACES.includes(s), s);
   assert.equal(IDX.surfaceOf('pick'), 'pick');
@@ -231,7 +231,7 @@ test('Other ways: GitHub Sponsors, PayPal, team by card, Enter a key; no single-
 
 test('OFFER: the Pro panel card button goes straight to the Worker link with its surface (no info tab)', async () => {
   const f = fakeVscode();
-  f.log.modalAnswer = 'See Zovo Pro (USD 19 once)';
+  f.log.modalAnswer = 'See details';
   const pro = mk(f);
   await pro.ready;
   assert.equal(await pro.requirePro('Checksums of File', { detail: 'x', triesUsed: 3, surface: 'ctx' }), false);
@@ -413,13 +413,14 @@ test('CONV3: { surface: pick, direct: true } (the REACH1 result line) opens the 
   assert.deepEqual(s.log.opened, [], 'never straight to a Stripe link');
 });
 
-test('CONV3: the Pro panel primary button is "See Zovo Pro (USD 19 once)" with the Worker and opens the same tagged page', async () => {
+test('CONV3/CONV6: the Pro panel has "Pay USD 19 by card" first and "See details" second; See details opens the same tagged page', async () => {
   const f = fakeVscode();
-  f.log.modalAnswer = 'See Zovo Pro (USD 19 once)';
+  f.log.modalAnswer = 'See details';
   const pro = mk(f);
   await pro.ready;
-  assert.equal(IDX.SEE_PRO_LABEL, 'See Zovo Pro (USD 19 once)');
-  assert.equal(pro.buttons()[0], 'See Zovo Pro (USD 19 once)');
+  assert.equal(IDX.SEE_PRO_LABEL, 'See details');
+  assert.equal(pro.buttons()[0], 'Pay USD 19 by card');
+  assert.equal(pro.buttons()[1], 'See details');
   assert.ok(!pro.buttons().includes('Pay by card (USD 19)'));
   assert.equal(await pro.requirePro('Checksums of File', { detail: 'x', surface: 'toolbar' }), false);
   assert.equal(f.log.panels.length, 0);
@@ -448,5 +449,5 @@ test('CONV3: a short panel ({ value }, tools: []) has the value line and no "fre
   assert.doesNotMatch(d, /free tr(y|ies) used/);
   assert.doesNotMatch(d, /Other Pro tools/);
   assert.match(d, /^One key turns on Pro in every Zovo extension, for life\. USD 19 once\.\n\nYou tried Checksums of File once for free on a\.bin\./);
-  assert.match(d, /Everything that is free today stays free\./);
+  assert.match(d, /Free features stay free\. USD 19 once funds the Pro tools\./);
 });

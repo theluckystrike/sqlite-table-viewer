@@ -94,6 +94,8 @@ class DatabaseEditorProvider {
     panel.webview.options = { enableScripts: true, localResourceRoots: [dist, media], enableCommandUris: [...commandUris('sqliteTableViewer'), ...(reach ? reach.commandUris() : [])] };
     const uri = document.uri;
     const name = path.posix.basename(uri.path);
+    // CONV6 (T7): the local count of the files opened with this viewer, for the Pro panel's maker note. No UI, no network.
+    try { if (pro && pro.license && typeof pro.license.noteOpen === 'function') pro.license.noteOpen(uri); } catch { /* the count is optional */ }
     panel.webview.html = buildHtml({
       cspSource: panel.webview.cspSource,
       scriptUri: panel.webview.asWebviewUri(vscode.Uri.joinPath(dist, 'webview.js')).toString(),

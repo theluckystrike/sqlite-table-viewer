@@ -22,12 +22,32 @@ function commandUri(command, args) {
   return `command:${command}?${encodeURIComponent(JSON.stringify(args))}`;
 }
 
+// CONV6 (wave18, 17 Nov 2026, CI1/CI2 point-of-use pattern): each Pro tool link in the row carries a small "PRO"
+// mark, and a lock mark once its free try is used (tries left is 0). No new view, no toast. The pick rows get the same
+// marks with pickItem(): "PRO" in the description and $(lock) before the label after the free try.
+const PRO_MARK = '<span class="zovo-reach1-pro" aria-hidden="true">PRO</span>';
+const LOCK_MARK = '<span class="zovo-reach1-lock" title="Free try used" aria-hidden="true"><svg width="9" height="10" viewBox="0 0 9 10" focusable="false"><path fill="currentColor" d="M2 4V3a2.5 2.5 0 0 1 5 0v1h1v6H1V4h1zm1 0h3V3a1.5 1.5 0 0 0-3 0v1z"/></svg></span>';
+/** True when the free try of a tool is used: its tries-left value is a number that is 0 or less. */
+function triedOut(left) {
+  if (left === undefined || left === null || left === '') return false;
+  const n = Number(left);
+  return Number.isFinite(n) && n <= 0;
+}
+/** A QuickPick item with the CONV6 marks: "PRO" first in the description; $(lock) before the label when tried out. */
+function pickItem(item, left) {
+  if (!item || typeof item.label !== 'string') return item;
+  const lock = triedOut(left) && !item.label.startsWith('$(lock) ') ? '$(lock) ' : '';
+  const d = typeof item.description === 'string' && item.description ? item.description : '';
+  return Object.assign({}, item, { label: `${lock}${item.label}`, description: /^PRO\b/.test(d) ? d : (d ? `PRO \u00b7 ${d}` : 'PRO') });
+}
+
 function renderToolbarRow({ tools = [], tries = {}, commandPrefix, closed = false, getProLabel = 'Get Zovo Pro' } = {}) {
   if (closed || !Array.isArray(tools) || tools.length === 0) return '';
   const buttons = tools.map((tool) => {
     if (!tool || !tool.id || !tool.title || !tool.command) return '';
     const label = triesLabel(tries[tool.id]);
-    return `<a class="zovo-reach1-tool" href="${esc(commandUri(tool.command, [{ surface: 'toolbar' }]))}" aria-label="${esc(`${tool.title}, ${label}`)}">${esc(tool.title)} <small>${esc(label)}</small></a>`;
+    const out = triedOut(tries[tool.id]); // CONV6: PRO mark always, lock mark after the free try
+    return `<a class="zovo-reach1-tool" href="${esc(commandUri(tool.command, [{ surface: 'toolbar' }]))}" aria-label="${esc(`${tool.title}, Zovo Pro, ${out ? 'free try used' : label}`)}">${esc(tool.title)}${PRO_MARK}${out ? LOCK_MARK : ''} <small>${esc(label)}</small></a>`;
   }).filter(Boolean).join('');
   if (!buttons) return '';
   const buy = commandUri(`${commandPrefix}.getPro`, [{ surface: 'toolbar' }]);
@@ -88,8 +108,11 @@ function renderUsedLine(note, commandPrefix) {
   return `<span class="zovo-reach1-used" role="status">You used your free try of ${esc(note.title)}${esc(on)}. Zovo Pro keeps it on, USD ${PRICE_ONE} once. <a class="zovo-reach1-used-buy" href="${esc(href)}">See Zovo Pro</a></span>`;
 }
 /** CSS for the result line (a full-width line under the row's links). */
+// CONV6: the PRO and lock marks (MARK_CSS) ride with USED_CSS, so every listing that loads USED_CSS shows them.
+const MARK_CSS = '.zovo-reach1 .zovo-reach1-pro{display:inline-block;margin-left:4px;padding:0 3px;border-radius:2px;font-size:8.5px;font-weight:600;line-height:12px;letter-spacing:.3px;vertical-align:1px;background:var(--vscode-badge-background,#4d4d4d);color:var(--vscode-badge-foreground,#fff)}'
+  + '.zovo-reach1 .zovo-reach1-lock{display:inline-block;margin-left:3px;line-height:0;vertical-align:-1px;color:var(--vscode-descriptionForeground)}';
 const USED_CSS = '.zovo-reach1 .zovo-reach1-used{flex-basis:100%;white-space:normal;color:var(--vscode-foreground)}'
-  + '.zovo-reach1 .zovo-reach1-used a{margin-left:2px}';
+  + '.zovo-reach1 .zovo-reach1-used a{margin-left:2px}' + MARK_CSS;
 
 /** The status bar text: the first tool with a free try left, "$(tools) <tool>: 1 free try"; "$(tools) Pro tools" after. */
 function statusText(tools, tries) {
@@ -145,4 +168,5 @@ function createUsedTracker({ globalState, tools, triesOf }) {
 module.exports = {
   DEFAULT_TRIES, CLOSED_KEY, triesLabel, remainingTries, renderToolbarRow, bindToolbarRow, isClosed, explorerMenus,
   TRIED_ON_KEY, fileNameOf, renderUsedLine, USED_CSS, statusText, valueLine, triedOn, createUsedTracker,
+  PRO_MARK, LOCK_MARK, MARK_CSS, triedOut, pickItem,
 };

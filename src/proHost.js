@@ -5,6 +5,7 @@
 const path = require('path');
 const fs = require('fs');
 const { Worker } = require('worker_threads');
+const reach1 = require('./license/reach1'); // CONV6: PRO and lock marks in the tool pick
 
 const VIEW_TYPE = 'sqliteTableViewer.database';
 const DB_FILTERS = { 'SQLite database': ['db', 'sqlite', 'sqlite3', 'db3', 's3db', 'sl3', 'vscdb', 'gpkg'], 'All files': ['*'] };
@@ -152,11 +153,13 @@ function createProTools({ vscode, pro, extensionPath }) {
 
   /** One list of the Pro tools, from the editor button or the Explorer menu. */
   async function pick(arg) {
+    // CONV6: "PRO" first in the description of each Pro tool, and $(lock) before the label after its free try.
     const left = tool => {
       if (pro.has()) return 'Zovo Pro';
       const n = pro.triesLeft(tool);
-      return n > 0 ? `Zovo Pro, ${n} free ${n === 1 ? 'try' : 'tries'} left` : 'Zovo Pro';
+      return n > 0 ? `${n} free ${n === 1 ? 'try' : 'tries'} left` : 'free try used';
     };
+    const mark = item => (pro.has() ? item : reach1.pickItem(item, pro.triesLeft(item.id)));
     const items = [
       { id: 'compare', label: '$(diff) Compare with another database…', description: left('compare'), detail: 'Schema and rows, matched by primary key. A Markdown report and a SQL sync script (never run for you).' },
       { id: 'erd', label: '$(type-hierarchy) ER diagram and schema document…', description: left('erd'), detail: 'SVG and Mermaid diagram of tables and foreign keys, and a Markdown document of every table.' },
@@ -166,7 +169,7 @@ function createProTools({ vscode, pro, extensionPath }) {
     const more = api.more || {};
     if (more.sqlFiles) items.push({ id: 'sqlFiles', label: '$(play) Run a .sql file on this database…', description: left('sqlFiles'), detail: 'Runs the statements of a .sql file with parameters; the results show in this grid.' });
     if (more.fkNav) items.push({ id: 'fkNav', label: '$(references) Follow foreign keys from the selected cell…', description: left('fkNav'), detail: 'The parent row of a key, or the rows in other tables that point to this row. Back returns.' });
-    const p = await vscode.window.showQuickPick(items, { title: 'SQLite Editor Pro tools', placeHolder: 'Pick a tool' });
+    const p = await vscode.window.showQuickPick(items.map(mark), { title: 'SQLite Editor Pro tools', placeHolder: 'Pick a tool' });
     if (!p) return false;
     if (more[p.id]) return more[p.id](arg);
     return ({ compare, erd, exportAll })[p.id](arg);

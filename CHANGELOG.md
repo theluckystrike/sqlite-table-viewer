@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.13 (2026-11-18)
+
+- Each Pro tool in the Pro tools row now has a small "PRO" mark. After you use its free try, it also has a lock mark. The status bar Pro tools list and the "SQLite Editor Pro tools" list show the same marks.
+- The Zovo Pro window after the free try has a new first button, "Pay USD 19 by card". It opens the USD 19 card page directly. "See details" opens the Zovo Pro page on license.zovo.one, as before.
+- The Zovo Pro window now says "Free features stay free. USD 19 once funds the Pro tools." It also says how many files you opened with SQLite Editor. Only this computer keeps that count. Nothing is sent.
+- No price change. Each Pro tool still has 1 free try. Nothing shows when a file opens. The Zovo Pro window opens only after you click a Pro tool.
+
 ## 0.4.12 (2026-11-17)
 
 - README: a new "Teams and companies" section. Zovo Pro Team (USD 59 once, a team of 5) is the company licence. Commercial use is allowed, the key works offline, and you can ask for an invoice with your tax ID.

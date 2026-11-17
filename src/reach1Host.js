@@ -230,7 +230,8 @@ function createReach1({ vscode, context, prefix, tools, triesLeft, isPro, enable
     // From the title bar VS Code passes the editor's resource (a webview panel passes a webview-panel: uri instead).
     const uri = isUri(arg) && arg.scheme !== 'webview-panel' ? arg : activeUri();
     const pro = (() => { try { return !!isPro(); } catch (e) { return false; } })();
-    const items = list.map((t) => ({ label: t.title, description: pro ? '' : reach1.triesLabel(triesOf(t)), tool: t }));
+    // CONV6: PRO mark on each Pro tool, and $(lock) after its free try (reach1.pickItem); none with Pro on.
+    const items = list.map((t) => (pro ? { label: t.title, description: '', tool: t } : reach1.pickItem({ label: t.title, description: reach1.triesLabel(triesOf(t)), tool: t }, triesOf(t))));
     if (!pro) {
       const sep = vscode.QuickPickItemKind && vscode.QuickPickItemKind.Separator;
       if (sep !== undefined) items.push({ label: '', kind: sep });
