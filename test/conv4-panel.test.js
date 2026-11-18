@@ -41,7 +41,7 @@ test('CONV4: after the free try the panel value line names the tool and the file
   assert.ok(text.includes(`\n\n${d.value}\n`), text.slice(0, 300));
   assert.doesNotMatch(text, /free tr(y|ies) used|You used the free try/);
   assert.match(text, /Free features stay free\. USD 19 once funds the Pro tools\./); // CONV6 maker note (was "Everything that is free today stays free.")
-  assert.deepStrictEqual(real.buttons().slice(0, 2), ['Pay USD 19 by card', 'See details']); // CONV6 (was 'See Zovo Pro (USD 19 once)')
+  assert.deepStrictEqual(real.buttons().slice(1, 3), ['Pay USD 19 by card', 'See details']); // CONV6 (was 'See Zovo Pro (USD 19 once)')
   assert.doesNotMatch(text, /USD (?!19\b)\d+/);
 });
 

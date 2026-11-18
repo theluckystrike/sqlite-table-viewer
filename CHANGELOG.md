@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.14 (2026-11-18)
+
+- Pro panel: "Pay with GitHub Sponsors (USD 19 once)" is now the first button. "Pay USD 19 by card" is second. "See details" is third.
+- No price change. Free features stay free. Nothing shows when a file opens. The Pro panel opens only after you click a Pro tool.
+
 ## 0.4.13 (2026-11-18)
 
 - Each Pro tool in the Pro tools row now has a small "PRO" mark. After you use its free try, it also has a lock mark. The status bar Pro tools list and the "SQLite Editor Pro tools" list show the same marks.

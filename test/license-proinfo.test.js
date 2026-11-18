@@ -79,7 +79,7 @@ const mk = (f, extra = {}) => IDX.createLicense({
 
 // ---- pure helpers ----
 test('PROINFO version and surfaces', () => {
-  assert.equal(IDX.MODULE_VERSION, '2026-11-17.conv6');
+  assert.equal(IDX.MODULE_VERSION, '2026-11-18.spon1'); // SPON1
   assert.equal(P.PROINFO_VERSION, '2026-11-13.proinfo');
   for (const s of ['toolbar', 'ctx', 'panel', 'title', 'status', 'pick', 'footer', 'palette']) assert.ok(IDX.SURFACES.includes(s), s);
   assert.equal(IDX.surfaceOf('pick'), 'pick');
@@ -419,8 +419,9 @@ test('CONV3/CONV6: the Pro panel has "Pay USD 19 by card" first and "See details
   const pro = mk(f);
   await pro.ready;
   assert.equal(IDX.SEE_PRO_LABEL, 'See details');
-  assert.equal(pro.buttons()[0], 'Pay USD 19 by card');
-  assert.equal(pro.buttons()[1], 'See details');
+  assert.equal(pro.buttons()[0], 'Pay with GitHub Sponsors (USD 19 once)'); // SPON1
+  assert.equal(pro.buttons()[1], 'Pay USD 19 by card');
+  assert.equal(pro.buttons()[2], 'See details');
   assert.ok(!pro.buttons().includes('Pay by card (USD 19)'));
   assert.equal(await pro.requirePro('Checksums of File', { detail: 'x', surface: 'toolbar' }), false);
   assert.equal(f.log.panels.length, 0);
