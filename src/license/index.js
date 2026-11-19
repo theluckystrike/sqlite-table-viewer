@@ -137,7 +137,212 @@ const PRICE = { one: 19, team: 59, seats: 5 };
 // The public issue form where a PayPal buyer sends the transaction id (owner watches it; the key goes by email).
 const KEY_REQUEST_URL = 'https://github.com/theluckystrike/zovo-plugin-factory/issues/new?template=zovo-pro-key.yml';
 const RETURN_MS = 2 * 60 * 60 * 1000;
-const MODULE_VERSION = '2026-11-18.spon1';
+const MODULE_VERSION = '2026-11-19.trial2'; // TRIAL2-TRIAL
+
+// TRIAL2 (wave18, 19 Nov 2026, owner 19 Nov 15:10 "scale what works"): the 7-day trial of TRIAL1 (Hex Viewer 0.3.21)
+//   in the shared module, for every listing that uses it. The first card sale came from the Hex trial panel.
+// Rules:
+// - Nothing shows on open. The trial is one more button, first, in the Pro panel: "Try all Pro tools for 7 days, free,
+//   no card". The Pro panel still opens only after a click on a Pro tool whose free try is used. The trial starts
+//   only on a click on that button. No card, no account, no network: the start date (the local date) is kept in this
+//   extension's globalState (TRIAL_STATE_KEY).
+// - In the trial, isPro() is true in this extension only (never in the shared ~/.zovo file): every Pro tool works
+//   and no free try is counted. A status bar item "Pro trial: N days left" shows only while a tab of this
+//   extension's custom editors is active. No notification at any time.
+// - Day 7: the trial ends. Free tries used before the trial stay used. The other Pro tools have their free try. The
+//   next Pro panel is "Your trial ended. USD 19 once keeps every Pro tool." one time. After it, the SPON1 panel
+//   shows as before. Free features, files and saved data are never locked.
+// - Tags: the buy links of the panel with the trial button carry <install id>_trialstart_<listing>, the links of the
+//   end panel <install id>_trialend_<listing>. No telemetry.
+// - Kill switch: the setting zovo.<listing>.trial.enabled (default true). Off: no trial button. A trial that started
+//   runs to its end, so nobody loses days we promised. Off under `node --test` and in fakes without
+//   context.extension unless a test passes { trial: true }, so older product tests keep their panel order.
+// - ZOVO_TRIAL_TODAY=YYYY-MM-DD (gate builds and real-app day tests only) sets the local date.
+const TRIAL_DAYS = 7;
+const TRIAL_STATE_KEY = 'zovo.trial';
+const TRIAL_TODAY_ENV = 'ZOVO_TRIAL_TODAY';
+const TRIAL_LABEL = `Try all Pro tools for ${TRIAL_DAYS} days, free, no card`;
+const TRIAL_ENDED_LINE = 'Your trial ended. USD 19 once keeps every Pro tool.';
+const TRIAL_TAG_START = 'trialstart';
+const TRIAL_TAG_END = 'trialend';
+const TRIAL_TICK_MS = 30 * 60 * 1000;
+const TRIAL_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const trialPad = (n) => String(n).padStart(2, '0');
+/** The local calendar date of a Date as YYYY-MM-DD. */
+function trialLocalDate(d) { return `${d.getFullYear()}-${trialPad(d.getMonth() + 1)}-${trialPad(d.getDate())}`; }
+function trialValidDate(s) {
+  const m = typeof s === 'string' && /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!m) return false;
+  const t = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return t.getUTCFullYear() === +m[1] && t.getUTCMonth() === +m[2] - 1 && t.getUTCDate() === +m[3];
+}
+/** Whole calendar days from date a to date b (both YYYY-MM-DD). */
+function trialDaysBetween(a, b) {
+  const [ya, ma, da] = a.split('-').map(Number);
+  const [yb, mb, db] = b.split('-').map(Number);
+  return Math.round((Date.UTC(yb, mb - 1, db) - Date.UTC(ya, ma - 1, da)) / 86400000);
+}
+function trialAddDays(date, n) {
+  const [y, m, d] = date.split('-').map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d + n));
+  return `${t.getUTCFullYear()}-${trialPad(t.getUTCMonth() + 1)}-${trialPad(t.getUTCDate())}`;
+}
+/** 26 Nov 2026 */
+function trialShowDate(date) { const [y, m, d] = date.split('-').map(Number); return `${d} ${TRIAL_MONTHS[m - 1]} ${y}`; }
+/**
+ * The trial state for a start date and today. day = days since the start (0 on the start day). on: day 0 to 6
+ * (day -1 too: 1 day of slack for a time zone change). left: 7 on day 0, 1 on day 6. A clock set back more than
+ * 1 day before the start ends the trial.
+ */
+function trialStateOf(start, today, days = TRIAL_DAYS) {
+  if (!trialValidDate(start) || !trialValidDate(today)) return { started: false, on: false, ended: false, day: null, left: 0, end: '' };
+  const day = trialDaysBetween(start, today);
+  const on = day >= -1 && day < days;
+  return { started: true, on, ended: !on, day, left: on ? days - Math.max(0, day) : 0, end: trialAddDays(start, days) };
+}
+function trialDaysLeftText(left) { return `Pro trial: ${left} ${left === 1 ? 'day' : 'days'} left`; }
+
+/**
+ * o: { vscode, context, listing, product, opt (createLicense option trial: true/false/undefined), env, now () => Date,
+ *      viewTypes (extra viewType strings or RegExps for the status item), opens () => number, onChange () => void }
+ */
+function createTrial(o) {
+  const { vscode, context } = o;
+  const listing = typeof o.listing === 'string' ? o.listing : '';
+  const product = o.product && o.product !== 'this extension' ? o.product : '';
+  const env = o.env || process.env;
+  const nowFn = typeof o.now === 'function' ? o.now : () => new Date();
+  const onChange = typeof o.onChange === 'function' ? o.onChange : () => {};
+  const gs = context && context.globalState;
+  // Off under `node --test` and in fakes without context.extension, unless a test passes { trial: true }.
+  const allowed = o.opt !== undefined ? !!o.opt : !process.env.NODE_TEST_CONTEXT && !!(context && context.extension);
+  // VS Code can return an older globalState copy for a moment after a write (HEXCONV2): the session copy wins.
+  let mem = null;
+  const read = () => {
+    let v = null;
+    try { v = gs && typeof gs.get === 'function' ? gs.get(TRIAL_STATE_KEY) : null; } catch (e) { v = null; }
+    const s = v && typeof v === 'object' ? v : {};
+    return mem ? { ...s, ...mem } : { ...s };
+  };
+  // The session copy changes at once. The globalState write goes on in the background, so no panel and no tool waits
+  // for the storage flush (in VS Code it can take seconds).
+  const write = async (patch) => {
+    mem = { ...read(), ...patch };
+    try { if (gs && typeof gs.update === 'function') Promise.resolve(gs.update(TRIAL_STATE_KEY, mem)).catch(() => {}); } catch (e) { /* the session copy still holds it */ }
+  };
+  function today() {
+    const t = env && env[TRIAL_TODAY_ENV];
+    return trialValidDate(t) ? t : trialLocalDate(nowFn());
+  }
+  const settingSection = listing ? `zovo.${listing}.trial` : '';
+  function enabled() {
+    if (!allowed || !listing) return false;
+    try {
+      const c = vscode.workspace && typeof vscode.workspace.getConfiguration === 'function' ? vscode.workspace.getConfiguration(settingSection) : null;
+      return !c || typeof c.get !== 'function' ? true : c.get('enabled', true) !== false;
+    } catch (e) { return true; }
+  }
+  const status = () => (allowed ? trialStateOf(read().start, today()) : trialStateOf('', ''));
+  const on = () => status().on;
+  /** The trial button can show: allowed, setting on, never started. */
+  function offerable() { return enabled() && !trialValidDate(read().start); }
+  /** The end panel is due: the trial ended and its panel has not shown yet. */
+  function endPending() { const s = status(); return s.started && s.ended && !read().endShown; }
+  async function markEndShown() { await write({ endShown: true }); }
+
+  function makerLine() {
+    let n = 0;
+    try { n = typeof o.opens === 'function' ? Math.floor(Number(o.opens()) || 0) : 0; } catch (e) { n = 0; }
+    const opened = n > 0 && product ? ` You opened ${n.toLocaleString('en-US')} ${n === 1 ? 'file' : 'files'} with ${product}. Only this computer keeps that count.` : '';
+    return `Free features stay free. USD 19 once funds the Pro tools.${opened}`;
+  }
+  /** The first paragraph of the Pro panel when the trial button shows. */
+  function offerLine() {
+    const end = trialShowDate(trialAddDays(today(), TRIAL_DAYS));
+    const of = product ? ` of ${product}` : '';
+    return `Try all Pro tools${of} for ${TRIAL_DAYS} days, free. No card and no account. The trial starts only when you click its button. It ends on its own on ${end}. After it, each Pro tool you did not use before has its free try again.`;
+  }
+  /** The text of the end panel. */
+  function endedDetail(feature) {
+    const s = status();
+    const of = product ? ` of the ${product} Pro tools` : ' of the Pro tools';
+    const f = typeof feature === 'string' && feature ? feature : 'this Pro tool';
+    return [
+      `Your ${TRIAL_DAYS}-day trial${of} ended on ${trialShowDate(s.end)}. You already used the free try of ${f}. Each Pro tool you did not use before the trial has its free try. Your files and free features keep working.`,
+      makerLine(),
+    ].join('\n\n');
+  }
+
+  // ---- status bar: "Pro trial: N days left", only while a tab of this extension's custom editors is active ----
+  let item = null;
+  let subs = [];
+  const viewTypes = (() => {
+    const out = [];
+    try {
+      const ce = context && context.extension && context.extension.packageJSON && context.extension.packageJSON.contributes && context.extension.packageJSON.contributes.customEditors;
+      if (Array.isArray(ce)) for (const e of ce) if (e && typeof e.viewType === 'string') out.push(e.viewType);
+    } catch (e) { /* no custom editors */ }
+    if (Array.isArray(o.viewTypes)) out.push(...o.viewTypes.filter((v) => typeof v === 'string' || v instanceof RegExp));
+    return out;
+  })();
+  const ourTab = (tab) => {
+    const vt = tab && tab.input && typeof tab.input.viewType === 'string' ? tab.input.viewType : '';
+    return !!vt && viewTypes.some((v) => (v instanceof RegExp ? v.test(vt) : vt === v || vt.endsWith(`-${v}`)));
+  };
+  function ourActive() {
+    try { const g = vscode.window.tabGroups.activeTabGroup; return ourTab(g && g.activeTab); } catch (e) { return false; }
+  }
+  let lastOn = null;
+  function tick() {
+    const s = status();
+    if (lastOn !== null && s.on !== lastOn) { try { onChange(); } catch (e) { /* listener error */ } }
+    lastOn = s.on;
+    if (!s.on) { if (item) item.hide(); return; }
+    register();
+    if (!item) return;
+    try {
+      if (!ourActive()) { item.hide(); return; }
+      item.text = `$(clock) ${trialDaysLeftText(s.left)}`;
+      item.tooltip = `Every Pro tool${product ? ` of ${product}` : ''} works until ${trialShowDate(s.end)}. Then each Pro tool you did not use before has its free try again.`;
+      item.show();
+    } catch (e) { /* the item is optional */ }
+  }
+  // Only while a trial runs: one status item, tab listeners and a 30-minute date check. Nothing before a start.
+  function register() {
+    if (subs.length || !viewTypes.length) return;
+    const w = vscode.window;
+    try {
+      if (w && typeof w.createStatusBarItem === 'function') {
+        item = w.createStatusBarItem(listing ? `zovo.${listing}.trial` : 'zovo.trial', vscode.StatusBarAlignment ? vscode.StatusBarAlignment.Right : 2, 99);
+        item.name = `${product || 'Zovo'} Pro trial`;
+        subs.push(item);
+      }
+      const tg = w && w.tabGroups;
+      if (tg && typeof tg.onDidChangeTabs === 'function') subs.push(tg.onDidChangeTabs(() => tick()));
+      if (tg && typeof tg.onDidChangeTabGroups === 'function') subs.push(tg.onDidChangeTabGroups(() => tick()));
+      const t = setInterval(tick, TRIAL_TICK_MS);
+      if (t && typeof t.unref === 'function') t.unref();
+      subs.push({ dispose: () => clearInterval(t) });
+    } catch (e) { /* never stop the extension because of the trial */ }
+    if (context && Array.isArray(context.subscriptions)) context.subscriptions.push(...subs);
+  }
+
+  async function start() {
+    if (!offerable()) return false;
+    await write({ start: today(), at: nowFn().getTime() });
+    lastOn = null;
+    tick();
+    lastOn = status().on;
+    return true;
+  }
+  // At activation: the status item and the date check only when a trial runs.
+  if (allowed && status().on) { try { tick(); } catch (e) { /* optional */ } }
+
+  return {
+    on, status, today, enabled, offerable, endPending, markEndShown, start, offerLine, endedDetail, makerLine, tick,
+    read, settingSection, get item() { return item; }, viewTypes,
+  };
+}
 const BRAND = 'Zovo Pro';
 // Zovo VS Code listings with Pro tools (F, XSELL2 gallery read 2026-11-10 05:46). config.js pro_extensions overrides.
 const PRO_EXTENSIONS = 22;
@@ -553,7 +758,11 @@ function createLicense(o) {
     return out;
   }
 
-  const isPro = (s) => rails.some((r) => { try { return r.isPro(s || sku); } catch (e) { return false; } });
+  const paidPro = (s) => rails.some((r) => { try { return r.isPro(s || sku); } catch (e) { return false; } });
+  // TRIAL2: a running 7-day trial counts as Pro in this extension only (never in the shared ~/.zovo file).
+  const trial = createTrial({ vscode, context, listing, product, opt: o.trial, env: o.env, now: o.trialNow, viewTypes: o.trialViewTypes,
+    opens: () => (typeof opensCount === 'function' ? opensCount() : 0), onChange: () => changed() });
+  const isPro = (s) => paidPro(s) || trial.on();
   function changed() {
     const now = isPro();
     if (now === last) return;
@@ -979,6 +1188,26 @@ function createLicense(o) {
     return parts.join('\n\n');
   }
 
+  // TRIAL2: the one panel after the trial ended (the next Pro panel). Sponsors first, card, See details, Enter a key.
+  // Links carry <install id>_trialend_<listing>.
+  async function trialEnded(feature) {
+    await trial.markEndShown();
+    const gh = ghUrlOf(cardBuyUrl);
+    const pay = payUrlOf(cardBuyUrl);
+    const btns = [];
+    if (gh && paymentUrl && onSponsors()) btns.push(PANEL_SPONSORS_LABEL);
+    if (pay) btns.push(PANEL_CARD_LABEL);
+    if (cardBuyUrl && WORKER_BUY_RE.test(cardBuyUrl)) btns.push(SEE_PRO_LABEL);
+    btns.push(ENTER_KEY_LABEL);
+    const pick = await info(TRIAL_ENDED_LINE, { modal: true, detail: trial.endedDetail(feature) }, ...btns);
+    if (!pick) return false;
+    if (pick === PANEL_SPONSORS_LABEL) { await openArmed(cardRef(gh, TRIAL_TAG_END), sponsorsRail() ? 'sponsors' : ''); return false; }
+    if (pick === PANEL_CARD_LABEL) { await openArmed(cardRef(pay, TRIAL_TAG_END), 'card'); return false; }
+    if (pick === SEE_PRO_LABEL) { await openArmed(cardRef(cardBuyUrl, TRIAL_TAG_END), 'card'); return false; }
+    if (pick === ENTER_KEY_LABEL) return !!(await enterKey()).pro && isPro();
+    return false;
+  }
+
   // For a Pro action the user started: true when unlocked. Otherwise one modal (user-started, so allowed by the
   // VS Code UX rules) that says what the feature is, with the 4 buttons. Never shown on its own.
   async function requirePro(feature, detail) {
@@ -988,17 +1217,26 @@ function createLicense(o) {
       for (const r of rails) if (typeof r.refresh === 'function') r.refresh().catch(() => {}); // due monthly recheck only
       return true;
     }
-    const btns = buttons();
+    // TRIAL2: the end panel one time after a trial ended. The trial button first while no trial ever started; the
+    // buy links of that panel carry _trialstart_<listing> in place of _panel_<listing>.
+    if (trial.endPending()) return trialEnded(feature);
+    const offer = trial.offerable();
+    const ps = offer ? TRIAL_TAG_START : 'panel';
+    const btns = offer ? [TRIAL_LABEL, ...buttons()] : buttons();
     const renew = keyRail.renewUrl();
     if (renew) btns.push('Renew page');
-    const pick = await info(`${feature} is part of ${label}.`, { modal: true, detail: panelDetail(feature, detail) }, ...btns);
+    const pdetail = panelDetail(feature, detail);
+    const pick = await info(`${feature} is part of ${label}.`, { modal: true, detail: offer ? `${trial.offerLine()}\n\n${pdetail}` : pdetail }, ...btns);
     if (!pick) return false;
+    if (pick === TRIAL_LABEL) { await trial.start(); last = null; changed(); return isPro(); } // TRIAL2: the tool runs now; the listeners always hear it
     if (pick === BUY_LABEL || pick === SPONSORS_BUY_LABEL) { await openPayment(); return false; }
     // SPON1: the GitHub Sponsors button: the Worker /gh/ link (counted, 302 to the USD 19 tier), always the panel tag.
-    if (pick === PANEL_SPONSORS_LABEL && ghUrlOf(cardBuyUrl)) { await openArmed(cardRef(ghUrlOf(cardBuyUrl), 'panel'), sponsorsRail() ? 'sponsors' : ''); return false; }
+    if (pick === PANEL_SPONSORS_LABEL && ghUrlOf(cardBuyUrl)) { await openArmed(cardRef(ghUrlOf(cardBuyUrl), ps), sponsorsRail() ? 'sponsors' : ''); return false; }
     // OFFER: straight to the card link (the Worker page now says what the info tab said; WHY1: one screen less).
     // CONV6 (T2): the direct card button: the Worker /pay/ link (302 to the USD 19 Payment Link), always the panel tag.
-    if (pick === PANEL_CARD_LABEL && payUrlOf(cardBuyUrl)) { await openArmed(cardRef(payUrlOf(cardBuyUrl), 'panel'), 'card'); return false; }
+    if (pick === PANEL_CARD_LABEL && payUrlOf(cardBuyUrl)) { await openArmed(cardRef(payUrlOf(cardBuyUrl), ps), 'card'); return false; }
+    if (offer && pick === SEE_PRO_LABEL && WORKER_BUY_RE.test(cardBuyUrl)) { await openArmed(cardRef(cardBuyUrl, ps), 'card'); return false; } // TRIAL2
+    if (offer && pick === NOT_NOW_LABEL) { const u = notNowUrl(ps); if (u) await open(u); return false; } // TRIAL2
     if (pick === CARD_LABEL || pick === CARD_BUY_LABEL || pick === SEE_PRO_LABEL) { await payByCard(surface ? { surface } : 'panel'); return false; }
     if (pick === NOT_NOW_LABEL) { const u = notNowUrl(surfaceOf(surface ? { surface } : 'panel', 'panel')); if (u) await open(u); return false; }
     if (pick === ENTER_KEY_LABEL) return !!(await enterKey()).pro && isPro();
@@ -1094,6 +1332,8 @@ function createLicense(o) {
     payWithPayPal,
     sendTransactionId,
     requirePro,
+    isPaid: paidPro, // TRIAL2: a key or a sponsorship, without the trial
+    trial: { status: () => trial.status(), enabled: () => trial.enabled(), offerable: () => trial.offerable(), item: () => trial.item, start: async () => { const r = await trial.start(); last = null; changed(); return r; } }, // TRIAL2
     panelDetail,
     buttons,
     remove,
@@ -1119,6 +1359,8 @@ function createLicense(o) {
 }
 
 module.exports = {
+  TRIAL_LABEL, TRIAL_ENDED_LINE, TRIAL_DAYS, TRIAL_STATE_KEY, TRIAL_TODAY_ENV, TRIAL_TAG_START, TRIAL_TAG_END, // TRIAL2
+  trialStateOf, trialDaysLeftText, trialShowDate, trialAddDays, createTrial, // TRIAL2
   createLicense, createSharedRail, zovoTools, namesList, paletteCommands, readSharedFile, writeSharedFile, sharedFilePath,
   SPONSORS_ONE_TIME, PAYPAL_ME, PRICE, KEY_REQUEST_URL, MODULE_VERSION, CATEGORY, PRO_EXTENSIONS, SUPPORT_PRO_LABEL,
   BUY_LABEL, CARD_LABEL, PAYPAL_LABEL, PAID_LABEL, LABELS, CARRY_KEY, SHARED_ENV,

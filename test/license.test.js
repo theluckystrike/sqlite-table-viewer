@@ -211,7 +211,7 @@ test('facade unlock() with no rail id: the "I already paid" quick pick, GitHub S
 });
 
 test('EXEC14 order: panel [Get Zovo Pro, USD 19] [Pay with PayPal] [I already paid]; the paid pick lists Sponsors, key, other rails', async () => {
-  assert.equal(IDX.MODULE_VERSION, '2026-11-18.spon1'); // SPON1
+  assert.equal(IDX.MODULE_VERSION, '2026-11-19.trial2'); // SPON1
   const polar = { id: 'polar', label: 'Polar', ready: Promise.resolve(), isPro: () => false, unlock: async () => ({ pro: false, reason: 'cancelled' }) };
   let buttons;
   const f = fakeVscode({ info: (msg, rest) => { if (rest[0] && rest[0].modal) buttons = rest.slice(1); return undefined; } });
@@ -637,7 +637,7 @@ const refOf = (u) => new URL(u).searchParams.get('client_reference_id');
 const WORKER_HINT = 'VS Code will ask to open license.zovo.one, our Stripe checkout. Choose Open.';
 
 test('CARD2 getPro with card_buy_url: one pick, 4 rows in order, title + one hint line; nothing opens until a pick', async () => {
-  assert.equal(IDX.MODULE_VERSION, '2026-11-18.spon1'); // SPON1
+  assert.equal(IDX.MODULE_VERSION, '2026-11-19.trial2'); // SPON1
   const f = pickSpy(fakeVscode(), undefined);
   const pro = mk(f, { cardBuyUrl: CARD, commandPrefix: 'hexViewer' });
   await pro.ready;

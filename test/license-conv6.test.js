@@ -50,7 +50,7 @@ const mk = (f, extra = {}) => IDX.createLicense({
 });
 
 test('CONV6 module version and labels; prices unchanged', () => {
-  assert.equal(IDX.MODULE_VERSION, '2026-11-18.spon1'); // SPON1
+  assert.equal(IDX.MODULE_VERSION, '2026-11-19.trial2'); // SPON1
   assert.equal(IDX.PANEL_CARD_LABEL, 'Pay USD 19 by card');
   assert.equal(IDX.SEE_PRO_LABEL, 'See details');
   assert.equal(IDX.MAKER_LINE, 'Free features stay free. USD 19 once funds the Pro tools.');

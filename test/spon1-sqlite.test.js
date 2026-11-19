@@ -1,5 +1,5 @@
 'use strict';
-// SPON1 (wave18, 18 Nov 2026, module 2026-11-18.spon1): in the SQLite Editor Pro panel, "Pay with GitHub Sponsors
+// SPON1 (wave18, 18 Nov 2026, module 2026-11-19.trial2): in the SQLite Editor Pro panel, "Pay with GitHub Sponsors
 // (USD 19 once)" is first (the license Worker /gh/ link, tag _panel_sqlite), the card button second, "See details" third.
 const test = require('node:test');
 const assert = require('node:assert');

@@ -79,7 +79,7 @@ const mk = (f, extra = {}) => IDX.createLicense({
 
 // ---- pure helpers ----
 test('PROINFO version and surfaces', () => {
-  assert.equal(IDX.MODULE_VERSION, '2026-11-18.spon1'); // SPON1
+  assert.equal(IDX.MODULE_VERSION, '2026-11-19.trial2'); // SPON1
   assert.equal(P.PROINFO_VERSION, '2026-11-13.proinfo');
   for (const s of ['toolbar', 'ctx', 'panel', 'title', 'status', 'pick', 'footer', 'palette']) assert.ok(IDX.SURFACES.includes(s), s);
   assert.equal(IDX.surfaceOf('pick'), 'pick');

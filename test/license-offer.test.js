@@ -91,7 +91,7 @@ const mk = (f, extra = {}) => IDX.createLicense({
 const refOf = (u) => new URL(u).searchParams.get('client_reference_id');
 
 test('OFFER module version and exports', () => {
-  assert.equal(IDX.MODULE_VERSION, '2026-11-18.spon1'); // SPON1
+  assert.equal(IDX.MODULE_VERSION, '2026-11-19.trial2'); // SPON1
   assert.equal(IDX.VALUE_LINE, 'One key turns on Pro in every Zovo extension, for life. USD 19 once.');
   assert.equal(IDX.SELLER_LINE, 'The card page shows BeLikeNative, our payments account.');
   assert.equal(IDX.ACTIVATE_ERROR, 'This link has no valid Zovo Pro key. Use Copy key on the license page.');
