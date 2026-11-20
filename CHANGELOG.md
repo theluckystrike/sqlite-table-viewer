@@ -6,6 +6,7 @@
 - A preview shows the number of rows and the first old and new values before anything changes.
 - The batch edit is one change in the pending list. Undo takes it back. Nothing is written to the file before you click Save. Save makes a backup copy first, as before.
 - Start it from "Table tools" in the edit bar, the Pro tools row, the DB tools list or the Command Palette. It has 1 free try. After that, a click on it opens the Zovo Pro window.
+- Fix: "Enable editing and run" in a .sql file run (Pro) now turns on editing and runs the statements. Before, it stopped and ran nothing.
 - Editing cells, Save, the SQL tab, find and replace and CSV import stay free. No price change. Nothing shows when a file opens.
 
 ## 0.4.15 (2026-11-19)

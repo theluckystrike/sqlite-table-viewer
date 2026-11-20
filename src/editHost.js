@@ -318,6 +318,9 @@ function createEditHost(o) {
 
   return {
     handle, onWorker, isOwnWrite, importFrom,
+    // PRO7B fix: the viewer tab's enableEditing() (Batch edit, and "Enable editing and run" of a .sql run) calls this.
+    // It was not exported, so those paths threw a TypeError. Same checks as the Enable editing button.
+    enableEditing,
     get editing() { return state.editing; },
     get pending() { return state.pending; },
     get importing() { return state.importing; },

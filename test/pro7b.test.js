@@ -287,6 +287,29 @@ test('protocol: the webview can ask for Batch edit (host-gated) and send its sel
   for (const t of ['batchInfo', 'batchPreview', 'batchApply']) assert.equal(validateWebviewMessage({ type: t, op: { col: 0, scope: 'view', mode: 'null' } }), null, t);
 });
 
+// ---------------------------------------------------------------- the real edit host (real-app gate find)
+test('editHost exports enableEditing: the tab (Batch edit, "Enable editing and run" of a .sql run) turns on editing', async () => {
+  const { createEditHost } = require('../src/editHost');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pro7b-eh-'));
+  try {
+    const file = path.join(dir, 'shop.db');
+    fs.writeFileSync(file, shopBytes());
+    let host = null;
+    const posted = [];
+    const w = { postMessage: m => { posted.push(m.type); if (m.type === 'enableEditing') setImmediate(() => host.onWorker({ type: 'pending', editing: true, items: [] })); } };
+    const v = { workspace: { getConfiguration: () => ({ get: (k, d) => d }) }, window: { showWarningMessage: async () => undefined, showInformationMessage: async () => undefined } };
+    host = createEditHost({ vscode: v, uri: { scheme: 'file', fsPath: file, path: file }, name: 'shop.db', pro: {}, toWebview: () => {}, getWorker: () => w, reload: () => {} });
+    assert.equal(typeof host.enableEditing, 'function');
+    assert.equal(await host.enableEditing(), true);
+    assert.equal(host.editing, true);
+    assert.deepEqual(posted, ['enableEditing']);
+    assert.equal(await host.enableEditing(), true, 'already on: no second message');
+    assert.deepEqual(posted, ['enableEditing']);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  const ext = fs.readFileSync(path.join(root, 'src/extension.js'), 'utf8');
+  assert.match(ext, /enableEditing: \(\) => editHost\.enableEditing\(\)/);
+});
+
 // ---------------------------------------------------------------- host flow with the real counter
 test('Batch edit: 1 free try counted when the change is staged, then the Pro panel; table A then file B asks; A again asks', async () => {
   const env = setup({ script: answers({ column: 'city', scope: 'selection', text: 'Paris' }) });
