@@ -79,7 +79,7 @@ const mk = (f, extra = {}) => IDX.createLicense({
 
 // ---- pure helpers ----
 test('PROINFO version and surfaces', () => {
-  assert.equal(IDX.MODULE_VERSION, '2026-11-19.trial2'); // SPON1
+  assert.equal(IDX.MODULE_VERSION, '2026-11-20.conv8b'); // SPON1
   assert.equal(P.PROINFO_VERSION, '2026-11-13.proinfo');
   for (const s of ['toolbar', 'ctx', 'panel', 'title', 'status', 'pick', 'footer', 'palette']) assert.ok(IDX.SURFACES.includes(s), s);
   assert.equal(IDX.surfaceOf('pick'), 'pick');
@@ -328,8 +328,10 @@ test('panel language follows vscode.env.language; tool names, lines and the comm
   assert.ok(refOfUrl(f.log.opened[0]).endsWith('_pill_hex'));
 });
 
-// ---- CONV2 (15 Nov): the Pro tools row and the status bar pick go straight to the Worker buy page ----
-test('CONV2: Get Zovo Pro from the toolbar row and the status bar opens the Worker page directly, tagged, no info tab', async () => {
+// ---- CONV2 (15 Nov) and CONV3 (16 Nov) sent the row, the status bar pick and the footer to the Worker /buy page.
+// ---- CONV8 (20 Nov): they open the in-editor Pro panel; the browser opens only after a panel button ----
+const BADGE_TITLE = /^The Pro tools (of [^.]+ )?are part of Zovo Pro\.$/;
+test('CONV8: Get Zovo Pro from the toolbar row and the status bar opens the in-editor Pro panel; no browser before a button', async () => {
   const f = fakeVscode();
   f.vscode.env.language = 'de';
   const pro = mk(f);
@@ -338,17 +340,25 @@ test('CONV2: Get Zovo Pro from the toolbar row and the status bar opens the Work
   assert.equal(await f.log.commands['hexViewer.getPro']({ surface: 'status' }), false);
   assert.equal(await pro.getPro('toolbar'), false);
   assert.equal(f.log.panels.length, 0, 'no info tab from the row or the status bar');
-  assert.equal(f.log.picks.length + f.log.info.length + f.log.warn.length, 0, 'no pick, no toast');
-  assert.equal(f.log.opened.length, 3);
-  assert.match(f.log.opened[0], /^https:\/\/license\.zovo\.one\/buy\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_toolbar_hex&lang=de$/);
-  assert.match(f.log.opened[1], /^https:\/\/license\.zovo\.one\/buy\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_status_hex&lang=de$/);
+  assert.equal(f.log.picks.length + f.log.warn.length, 0, 'no pick');
+  assert.equal(f.log.info.length, 3);
+  for (const m of f.log.info) assert.match(m, BADGE_TITLE);
+  assert.deepEqual(f.log.opened, [], 'Escape on the panel opens nothing');
+  f.log.modalAnswer = 'Pay USD 19 by card';
+  await pro.getPro([{ surface: 'toolbar' }]);
+  await pro.getPro({ surface: 'status' });
+  assert.equal(f.log.opened.length, 2);
+  assert.match(f.log.opened[0], /^https:\/\/license\.zovo\.one\/pay\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_toolbar_hex$/); // /pay/ links carry no lang (as the panel card button)
+  assert.match(f.log.opened[1], /^https:\/\/license\.zovo\.one\/pay\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_status_hex$/);
   assert.equal(refOfUrl(f.log.opened[0]).slice(0, 36), refOfUrl(f.log.opened[1]).slice(0, 36), 'one install id');
-  assert.ok(f.log.opened.every((u) => !/stripe\.com/.test(u)), 'never a Stripe link from the editor');
+  assert.ok(f.log.opened.every((u) => !/stripe\.com|\/buy\//.test(u)), 'never a Stripe link or the /buy page from a badge card click');
   // the palette (no argument) and the other surfaces keep the info tab
+  f.log.modalAnswer = undefined;
   await f.log.commands['hexViewer.getPro']();
   assert.equal(f.log.panels.length, 1);
-  assert.equal(f.log.opened.length, 3, 'the palette opens no browser');
-  assert.deepEqual(IDX.DIRECT_SURFACES, ['toolbar', 'status', 'footer']); // CONV3: + footer
+  assert.equal(f.log.opened.length, 2, 'the palette opens no browser');
+  assert.deepEqual(IDX.DIRECT_SURFACES, ['toolbar', 'status', 'footer']);
+  assert.deepEqual(IDX.BADGE_SURFACES, ['toolbar', 'status', 'footer', 'panel']);
 });
 
 test('CONV2: with a direct Stripe link as card_buy_url the row still opens the info tab (no live Stripe from a click)', async () => {
@@ -361,26 +371,30 @@ test('CONV2: with a direct Stripe link as card_buy_url the row still opens the i
   assert.deepEqual(f.log.opened, []);
 });
 
-test('CONV2: the test Worker host also goes direct; Pro on changes nothing in the click path', async () => {
+test('CONV8: the test Worker host also gets the panel; its card button opens the test host /pay/', async () => {
   const f = fakeVscode();
   const pro = mk(f, { cardBuyUrl: 'https://license-test.zovo.one/buy/zovo-pro' });
   await pro.ready;
+  f.log.modalAnswer = 'Pay USD 19 by card';
   await pro.getPro({ surface: 'toolbar' });
-  assert.match(f.log.opened[0], /^https:\/\/license-test\.zovo\.one\/buy\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_toolbar_hex/);
+  assert.match(f.log.opened[0], /^https:\/\/license-test\.zovo\.one\/pay\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_toolbar_hex/);
   assert.equal(f.log.panels.length, 0);
 });
 
-// ---- CONV3 (wave18, 16 Nov 2026): REACH1 picks 2 and 4 ----
-test('CONV3: the footer link opens the Worker page directly, tagged _footer_<listing>; palette and title keep the info tab', async () => {
+test('CONV8: the footer link opens the Pro panel, its links tagged _footer_<listing>; palette and title keep the info tab', async () => {
   const f = fakeVscode();
   f.vscode.env.language = 'en';
   const pro = mk(f);
   await pro.ready;
+  f.log.modalAnswer = 'See details';
   assert.equal(await f.log.commands['hexViewer.getPro'](['footer']), false); // the footer link passes ["footer"]
+  f.log.modalAnswer = 'Pay USD 19 by card';
   assert.equal(await pro.getPro('footer'), false);
   assert.equal(f.log.panels.length, 0, 'no info tab from the footer');
   assert.equal(f.log.opened.length, 2);
-  for (const u of f.log.opened) assert.match(u, /^https:\/\/license\.zovo\.one\/buy\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_footer_hex&lang=en$/);
+  assert.match(f.log.opened[0], /^https:\/\/license\.zovo\.one\/buy\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_footer_hex&lang=en$/);
+  assert.match(f.log.opened[1], /^https:\/\/license\.zovo\.one\/pay\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_footer_hex$/);
+  f.log.modalAnswer = undefined;
   await pro.getPro({ surface: 'title' });
   await f.log.commands['hexViewer.getPro']();
   assert.equal(f.log.panels.length, 1, 'title bar and palette: the info tab');
@@ -392,7 +406,7 @@ test('CONV3: the footer link opens the Worker page directly, tagged _footer_<lis
   assert.deepEqual(s.log.opened, []);
 });
 
-test('CONV3: { surface: pick, direct: true } (the REACH1 result line) opens the Worker page tagged _pick_; plain pick keeps the tab', async () => {
+test('CONV8: { surface: pick, direct: true } (the REACH1 result line) opens the Pro panel, tagged _pick_; plain pick keeps the tab', async () => {
   const f = fakeVscode();
   const pro = mk(f);
   await pro.ready;
@@ -401,10 +415,12 @@ test('CONV3: { surface: pick, direct: true } (the REACH1 result line) opens the 
   assert.equal(IDX.directOf({ surface: 'pick' }), false);
   assert.equal(IDX.directOf({ surface: 'pick', direct: 'yes' }), false);
   assert.equal(IDX.directOf({ scheme: 'file', path: '/a', direct: true }), false);
+  f.log.modalAnswer = 'Pay USD 19 by card';
   await f.log.commands['hexViewer.getPro']({ surface: 'pick', direct: true });
   assert.equal(f.log.panels.length, 0);
   assert.equal(f.log.opened.length, 1);
   assert.ok(refOfUrl(f.log.opened[0]).endsWith('_pick_hex'));
+  f.log.modalAnswer = undefined;
   await f.log.commands['hexViewer.getPro']({ surface: 'pick' });
   assert.equal(f.log.panels.length, 1, 'a tool pick row without direct still opens the info tab');
   assert.equal(f.log.opened.length, 1);
@@ -419,8 +435,8 @@ test('CONV3/CONV6: the Pro panel has "Pay USD 19 by card" first and "See details
   const pro = mk(f);
   await pro.ready;
   assert.equal(IDX.SEE_PRO_LABEL, 'See details');
-  assert.equal(pro.buttons()[0], 'Pay with GitHub Sponsors (USD 19 once)'); // SPON1
-  assert.equal(pro.buttons()[1], 'Pay USD 19 by card');
+  assert.equal(pro.buttons()[0], 'Pay USD 19 by card'); // CONV8: card first
+  assert.equal(pro.buttons()[1], 'Pay with GitHub Sponsors (USD 19 once)');
   assert.equal(pro.buttons()[2], 'See details');
   assert.ok(!pro.buttons().includes('Pay by card (USD 19)'));
   assert.equal(await pro.requirePro('Checksums of File', { detail: 'x', surface: 'toolbar' }), false);

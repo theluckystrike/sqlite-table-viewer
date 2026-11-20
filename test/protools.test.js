@@ -340,6 +340,6 @@ test('VS Code flow: export all to xlsx and CSV; after the 1 free try (TRIES2) th
   const before = h.calls.pick.length;
   assert.equal(await h.tools.exportAll(h.uri(db)), false);
   assert.equal(h.calls.modal.length, 1);
-  assert.match(h.calls.modal[0], /^Export all tables: \{"detail":"Writes every table to one Excel workbook.*","value":"You tried Export all tables once for free\. Zovo Pro keeps it on for every file, with the other 5 Pro tools of SQLite Editor\.","triesUsed":1,"toolId":"exportAll","tools":\[\]\}$/); // EXEC14 structured panel text; OFFER: toolId; CONV4: value line, tools: []
+  assert.match(h.calls.modal[0], /^Export all tables: \{"detail":"Writes every table to one Excel workbook.*","value":"You tried Export all tables once for free\. Zovo Pro keeps it on for every file, with the other 6 Pro tools of SQLite Editor\.","triesUsed":1,"toolId":"exportAll","tools":\[\]\}$/); // EXEC14 structured panel text; OFFER: toolId; CONV4: value line, tools: []
   assert.equal(h.calls.pick.length, before, 'no format list after Escape in the dialog');
 });

@@ -48,7 +48,7 @@ test('support: the footer shows by default and sqliteTableViewer.showSupportLink
       await provider.resolveCustomEditor({ uri: { scheme: 'file', path: '/x/big.db', fsPath: '/x/big.db' } }, panel);
       assert.strictEqual(/id="zovo-support"/.test(webview.html), shown, JSON.stringify(settings));
       assert.strictEqual(webview.html.includes('command:sqliteTableViewer.moreViewers'), shown);
-      assert.deepStrictEqual(webview.options.enableCommandUris, [P + '.supportDeveloper', P + '.moreViewers', 'sqliteTableViewer.getPro', 'sqliteTableViewer.payWithPayPal', 'workbench.action.openSettings', P + '.zovoPro.compare', P + '.zovoPro.erd', P + '.zovoPro.exportAll', P + '.zovoPro.sqlFiles', P + '.zovoPro.fkNav', P + '.zovoPro.batchEdit', P + '.zovoPro.hideRow', P + '.getPro']); // + REACH1 row commands (PROVAL3: + sqlFiles, fkNav)
+      assert.deepStrictEqual(webview.options.enableCommandUris, [P + '.supportDeveloper', P + '.moreViewers', 'sqliteTableViewer.getPro', 'sqliteTableViewer.payWithPayPal', 'workbench.action.openSettings', P + '.zovoPro.compare', P + '.zovoPro.erd', P + '.zovoPro.exportAll', P + '.zovoPro.sqlFiles', P + '.zovoPro.fkNav', P + '.zovoPro.batchEdit', P + '.zovoPro.sqlScript', P + '.zovoPro.hideRow', P + '.getPro']); // + REACH1 row commands (PROVAL3: + sqlFiles, fkNav)
     } finally { try { dispose(); } catch { /* not opened */ } Module._load = orig; }
   }
 });

@@ -211,7 +211,7 @@ test('facade unlock() with no rail id: the "I already paid" quick pick, GitHub S
 });
 
 test('EXEC14 order: panel [Get Zovo Pro, USD 19] [Pay with PayPal] [I already paid]; the paid pick lists Sponsors, key, other rails', async () => {
-  assert.equal(IDX.MODULE_VERSION, '2026-11-19.trial2'); // SPON1
+  assert.equal(IDX.MODULE_VERSION, '2026-11-20.conv8b'); // SPON1
   const polar = { id: 'polar', label: 'Polar', ready: Promise.resolve(), isPro: () => false, unlock: async () => ({ pro: false, reason: 'cancelled' }) };
   let buttons;
   const f = fakeVscode({ info: (msg, rest) => { if (rest[0] && rest[0].modal) buttons = rest.slice(1); return undefined; } });
@@ -507,14 +507,14 @@ test('CARD1 panel order with card_buy_url (CONV3: See Zovo Pro, USD 19 once), Gi
   await pro.ready;
   assert.equal(pro.cardBuyUrl, CARD);
   // OFFER: + Not now (tell us why), last, with the license Worker as card_buy_url
-  assert.deepEqual(pro.buttons(), ['Pay with GitHub Sponsors (USD 19 once)', 'Pay USD 19 by card', 'See details', 'Pay with PayPal', 'Enter a key', 'Not now (tell us why)'] /* SPON1 */);
+  assert.deepEqual(pro.buttons(), ['Pay USD 19 by card', 'Pay with GitHub Sponsors (USD 19 once)', 'See details', 'Pay with PayPal', 'Enter a key', 'Not now (tell us why)'] /* CONV8: card first */);
   assert.equal(await pro.requirePro('Checksums', { triesUsed: 3 }), false);
-  assert.deepEqual(box.buttons, ['Pay with GitHub Sponsors (USD 19 once)', 'Pay USD 19 by card', 'See details', 'Pay with PayPal', 'Enter a key', 'Not now (tell us why)'] /* SPON1 */);
+  assert.deepEqual(box.buttons, ['Pay USD 19 by card', 'Pay with GitHub Sponsors (USD 19 once)', 'See details', 'Pay with PayPal', 'Enter a key', 'Not now (tell us why)'] /* CONV8: card first */);
   assert.ok('hexViewer.payByCard' in f.log.commands);
   assert.equal(f.log.opened.length, 0); // nothing opens until a click
   // no PayPal link: the PayPal button goes, the rest keep their order
   const np = mk(fakeVscode(), { cardBuyUrl: CARD, paypalUrl: '' });
-  assert.deepEqual(np.buttons(), ['Pay with GitHub Sponsors (USD 19 once)', 'Pay USD 19 by card', 'See details', 'Enter a key', 'Not now (tell us why)'] /* SPON1 */);
+  assert.deepEqual(np.buttons(), ['Pay USD 19 by card', 'Pay with GitHub Sponsors (USD 19 once)', 'See details', 'Enter a key', 'Not now (tell us why)'] /* CONV8: card first */);
   // a direct Stripe Payment Link cannot record a reason: no Not now
   assert.ok(!mk(fakeVscode(), { cardBuyUrl: 'https://buy.stripe.com/test_eVq3cw2oagsgeklaYZ43S0Q' }).buttons().includes('Not now (tell us why)'));
   // empty or foreign card_buy_url: the EXEC14 panel, no card command
@@ -535,7 +535,7 @@ test('CARD1 Pay by card opens card_buy_url with the stable random install id; ar
   assert.match(f.log.opened[0], /^https:\/\/license\.zovo\.one\/buy\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_panel$/);
   await f.log.commands['hexViewer.payByCard']();
   assert.equal(f.log.opened[1], f.log.opened[0].replace(/_panel$/, '_palette'), 'same install id on every click (CARD2: the surface tag differs)');
-  assert.equal(f.global.size, 1); // only the random install id is stored
+  assert.deepEqual([...f.global.keys()].sort(), ['zovo.cardClick', 'zovo.license.installId'].sort()); // the random install id; CONV8FIX: + the card-click mark (no Sponsors after it)
   // the other buttons
   const s = panelOf({}, 'Get Zovo Pro with GitHub Sponsors');
   await mk(s, { cardBuyUrl: CARD }).requirePro('Checksums');
@@ -637,7 +637,7 @@ const refOf = (u) => new URL(u).searchParams.get('client_reference_id');
 const WORKER_HINT = 'VS Code will ask to open license.zovo.one, our Stripe checkout. Choose Open.';
 
 test('CARD2 getPro with card_buy_url: one pick, 4 rows in order, title + one hint line; nothing opens until a pick', async () => {
-  assert.equal(IDX.MODULE_VERSION, '2026-11-19.trial2'); // SPON1
+  assert.equal(IDX.MODULE_VERSION, '2026-11-20.conv8b'); // SPON1
   const f = pickSpy(fakeVscode(), undefined);
   const pro = mk(f, { cardBuyUrl: CARD, commandPrefix: 'hexViewer' });
   await pro.ready;
@@ -686,9 +686,10 @@ test('CARD2 pick rows: card opens the tagged Worker link, Sponsors the tier, Pay
 
 test('CARD2 surfaces: footer, panel, palette, support, pill, menu tag the card link; only [A-Za-z0-9_-], under 200', async () => {
   const cases = [
-    ['footer', 'footer'], [{ surface: 'pill' }, 'pill'], [undefined, 'palette'], ['statusbar', 'footer'],
+    // CONV8: footer, statusbar (= footer), toolbar and status open the Pro panel (conv8.test.js), not this pick
+    [{ surface: 'pill' }, 'pill'], [undefined, 'palette'],
     [{ scheme: 'file', path: '/w/a.xlsx', fsPath: '/w/a.xlsx' }, 'menu'], [[{ scheme: 'file', path: '/w/a.docx' }], 'menu'],
-    ['menu', 'menu'], ['support', 'support'], [{ surface: 'toolbar' }, 'toolbar'], [{ surface: 'ctx' }, 'ctx'],
+    ['menu', 'menu'], ['support', 'support'], [{ surface: 'ctx' }, 'ctx'],
     ['../evil?x=1&y=2', 'palette'], [{ surface: 'x'.repeat(500) }, 'palette'], [42, 'palette'],
   ];
   const f = pickSpy(fakeVscode(), 'Pay by card, USD 19, no account');
@@ -734,7 +735,7 @@ test('CARD2 the Pro panel keeps its 4 buttons; the trust line ends the text; Spo
   const pro = mk(f, { cardBuyUrl: CARD });
   await pro.ready;
   assert.equal(await pro.requirePro('Checksums', { triesUsed: 3 }), false);
-  assert.deepEqual(box.buttons, ['Pay with GitHub Sponsors (USD 19 once)', 'Pay USD 19 by card', 'See details', 'Pay with PayPal', 'Enter a key', 'Not now (tell us why)'] /* SPON1 */);
+  assert.deepEqual(box.buttons, ['Pay USD 19 by card', 'Pay with GitHub Sponsors (USD 19 once)', 'See details', 'Pay with PayPal', 'Enter a key', 'Not now (tell us why)'] /* CONV8: card first */);
   assert.equal(f.log.opened.length, 1); // SPON1: the Worker /gh/ link (302 to the same tier), panel tag
   assert.match(f.log.opened[0], /^https:\/\/license\.zovo\.one\/gh\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_panel(_[a-z0-9]+)?(&lang=[a-z-]+)?$/);
   assert.equal(f.log.picks.length, 0);

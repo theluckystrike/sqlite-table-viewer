@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.17 (2026-11-21)
+
+- New Pro tool: Export as a SQL script. It writes the whole database, or one table, as one SQL script: the schema and every row. Run the script on an empty SQLite database to get the same tables and rows.
+- It can also write the rows of the open table as statements: INSERT, upsert (`INSERT ... ON CONFLICT DO UPDATE`), UPDATE or DELETE by primary key. Pick the selected rows, or every row that the filter and the search show.
+- The script opens in a new SQL tab. Nothing is written to a file until you save it. You can also save it as a .sql file. If the file is there already, a backup copy is made first. The database is only read.
+- Start it from the DB tools list, the Pro tools row, "Table tools" while editing, a right-click on a database file in the Explorer, or the Command Palette. It has 1 free try. After that, a click on it opens the Zovo Pro window.
+- Changed: the Zovo Pro links ("Get Zovo Pro" and "Zovo Pro, USD 19") now open the Zovo Pro window in VS Code. Before, they opened a web page. The window opens only when you click a link.
+- Changed: in the Zovo Pro window, "Pay USD 19 by card" is now before "Pay with GitHub Sponsors". Until you start a trial, the 7-day trial button stays first. After you click "Pay USD 19 by card", the window no longer shows the GitHub Sponsors button. This stops a second payment for the same key.
+- Fixed: a vscode:// license link with no valid key now shows one error message. Before, nothing happened.
+- The free "Copy as SQL INSERT", the free export of the rows in view, editing and Save stay free. No price change. Nothing shows when a file opens.
+
 ## 0.4.16 (2026-11-20)
 
 - New Pro tool: Batch edit a column. It sets one column on many rows in one step. Pick the selected rows, or every row that the filter and the search show. Set a value, NULL or a SQL expression, for example `upper(name)` or `price * 1.1`.

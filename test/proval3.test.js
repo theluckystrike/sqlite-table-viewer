@@ -506,14 +506,14 @@ test('Follow foreign keys: Escape in the list, a NULL key, a missing parent, no 
 
 // ---------------------------------------------------------------- wiring
 test('wiring: TOOLS, Pro tools row, Zovo Pro tab, palette commands with (Pro) and the same when clause, menus, setting', () => {
-  assert.deepEqual(Object.keys(TOOLS), ['compare', 'erd', 'exportAll', 'sqlFiles', 'fkNav', 'batchEdit']); // PRO7B adds batchEdit
+  assert.deepEqual(Object.keys(TOOLS), ['compare', 'erd', 'exportAll', 'sqlFiles', 'fkNav', 'sqlScript', 'batchEdit']); // PRO8 adds sqlScript; PRO7B adds batchEdit
   for (const id of ['sqlFiles', 'fkNav']) {
     assert.ok(TOOLS[id].name && TOOLS[id].detail, id);
     assert.ok(ROW.some(t => t.id === id), `${id} in the Pro tools row`);
     assert.ok(config.pro_info.tools.some(t => t.id === id && t.title && t.line), `${id} in the Zovo Pro tab`);
   }
   assert.equal(config.pro_info.triesKey, TRIES_KEY);
-  assert.equal(pkg.version, '0.4.16'); // PRO7B (was 0.4.15); CONV6 (was 0.4.12); BIZ1 (was 0.4.11); CONV4 (was 0.4.10)
+  assert.equal(pkg.version, '0.4.17'); // PRO7B (was 0.4.15); CONV6 (was 0.4.12); BIZ1 (was 0.4.11); CONV4 (was 0.4.10)
   const cmds = new Map(pkg.contributes.commands.map(c => [c.command, c]));
   const pal = pkg.contributes.menus.commandPalette;
   for (const id of ['sqliteTableViewer.sqlFile.runStatement', 'sqliteTableViewer.sqlFile.runFile', 'sqliteTableViewer.followForeignKeys']) {

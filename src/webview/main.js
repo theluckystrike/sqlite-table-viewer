@@ -832,7 +832,7 @@ window.addEventListener('message', ev => {
     case 'pro':
       btnPro.hidden = !msg.visible || msg.local === false;
       proBadge.hidden = !!msg.licensed;
-      btnPro.title = msg.licensed ? 'Compare with another database, ER diagram and schema document, export all tables, run a .sql file, follow foreign keys, batch edit a column (Zovo Pro)' : 'Compare with another database, ER diagram and schema document, export all tables, run a .sql file, follow foreign keys, batch edit a column (Zovo Pro, 1 free try each)';
+      btnPro.title = msg.licensed ? 'Compare with another database, ER diagram and schema document, export all tables, run a .sql file, follow foreign keys, batch edit a column, export as a SQL script (Zovo Pro)' : 'Compare with another database, ER diagram and schema document, export all tables, run a .sql file, follow foreign keys, batch edit a column, export as a SQL script (Zovo Pro, 1 free try each)';
       S.pro = { visible: !!msg.visible, licensed: !!msg.licensed };
       renderNav();
       break;

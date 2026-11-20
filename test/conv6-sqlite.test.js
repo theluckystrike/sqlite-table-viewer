@@ -38,9 +38,9 @@ function fakeContext() {
   };
 }
 
-test('CONV6: the module is 2026-11-19.trial2 (SPON1 on CONV6) and the package version is 0.4.14', () => {
-  assert.strictEqual(lic.MODULE_VERSION, '2026-11-19.trial2');
-  assert.strictEqual(require(path.join(root, 'package.json')).version, '0.4.16'); // PRO7B (was 0.4.15)
+test('CONV6: the module is 2026-11-20.conv8b (PRO8; was SPON1 on CONV6) and the package version is 0.4.17', () => {
+  assert.strictEqual(lic.MODULE_VERSION, '2026-11-20.conv8b');
+  assert.strictEqual(require(path.join(root, 'package.json')).version, '0.4.17'); // PRO7B (was 0.4.15)
 });
 
 test('CONV6: the viewer counts each opened file (noteOpen in resolveCustomEditor), with no UI', () => {
@@ -60,7 +60,7 @@ test('CONV6: the Pro panel names SQLite Editor in the open count, has the maker 
   const d = pro.license.panelDetail('Compare databases', { value: 'v', tools: [] });
   assert.match(d, /Free features stay free\. USD 19 once funds the Pro tools\. You opened 2 files with SQLite Editor\. Only this computer keeps that count\./);
   assert.doesNotMatch(JSON.stringify([...context._m.values()]), /shop\.db|blog\.sqlite/);
-  assert.deepStrictEqual(pro.license.buttons().slice(1, 3), ['Pay USD 19 by card', 'See details']);
+  assert.deepStrictEqual(pro.license.buttons().slice(0, 3), ['Pay USD 19 by card', 'Pay with GitHub Sponsors (USD 19 once)', 'See details']); // PRO8: module conv8b, card first
   assert.match(pro.license.panelCardUrl(), /^https:\/\/license\.zovo\.one\/pay\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_panel_sqlite$/);
 });
 

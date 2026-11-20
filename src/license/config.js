@@ -42,6 +42,11 @@ module.exports = {
         "id": "batchEdit",
         "title": "Batch Edit a Column",
         "line": "Sets one column on many rows to a value, NULL or a SQL expression, with Undo."
+      },
+      {
+        "id": "sqlScript",
+        "title": "Export as a SQL Script",
+        "line": "Writes the database, a table or the rows in view as a SQL script: schema, INSERT, upsert, UPDATE or DELETE."
       }
     ]
   }

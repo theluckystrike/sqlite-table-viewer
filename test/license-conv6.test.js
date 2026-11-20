@@ -50,7 +50,7 @@ const mk = (f, extra = {}) => IDX.createLicense({
 });
 
 test('CONV6 module version and labels; prices unchanged', () => {
-  assert.equal(IDX.MODULE_VERSION, '2026-11-19.trial2'); // SPON1
+  assert.equal(IDX.MODULE_VERSION, '2026-11-20.conv8b'); // SPON1
   assert.equal(IDX.PANEL_CARD_LABEL, 'Pay USD 19 by card');
   assert.equal(IDX.SEE_PRO_LABEL, 'See details');
   assert.equal(IDX.MAKER_LINE, 'Free features stay free. USD 19 once funds the Pro tools.');
@@ -63,7 +63,7 @@ test('CONV6 module version and labels; prices unchanged', () => {
 test('CONV6 panel buttons: "Pay USD 19 by card" first, "See details" second; a direct Stripe link keeps the old button', async () => {
   const p = mk(fakeVscode());
   await p.ready;
-  assert.deepEqual(p.buttons().slice(1, 3), ['Pay USD 19 by card', 'See details']); // SPON1: GitHub Sponsors is first
+  assert.deepEqual([p.buttons()[0], p.buttons()[2]], ['Pay USD 19 by card', 'See details']); // CONV8: card first, GitHub Sponsors second
   assert.ok(p.buttons().includes('Not now (tell us why)'));
   const s = mk(fakeVscode(), { cardBuyUrl: 'https://buy.stripe.com/test_eVq3cw2oagsgeklaYZ43S0Q' });
   assert.equal(s.buttons()[0], 'Pay by card (USD 19)');

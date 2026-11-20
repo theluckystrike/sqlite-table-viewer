@@ -75,6 +75,13 @@ function validateWebviewMessage(m) {
       if (!(isInt(m.row) && isInt(m.col, 0, 100000) && isInt(m.version))) return null;
       if (isInt(m.r0) && isInt(m.r1) && m.r1 >= m.r0) return { type: 'batchEdit', row: m.row, col: m.col, version: m.version, r0: m.r0, r1: m.r1 };
       return { type: 'batchEdit', row: m.row, col: m.col, version: m.version };
+    // PRO8 (0.4.17): Export as a SQL Script from the Table tools menu. A Zovo Pro tool: the host checks the free try first.
+    // The webview can never send scriptInfo or scriptBuild (they are not here).
+    case 'sqlScript':
+      if (m.row === null || m.row === undefined) return { type: 'sqlScript', row: null, col: null, version: null };
+      if (!(isInt(m.row) && isInt(m.col, 0, 100000) && isInt(m.version))) return null;
+      if (isInt(m.r0) && isInt(m.r1) && m.r1 >= m.r0) return { type: 'sqlScript', row: m.row, col: m.col, version: m.version, r0: m.r0, r1: m.r1 };
+      return { type: 'sqlScript', row: m.row, col: m.col, version: m.version };
     case 'fkBack': case 'fkUnpin': case 'closeResults':
       return { type: m.type };
     case 'showResult':

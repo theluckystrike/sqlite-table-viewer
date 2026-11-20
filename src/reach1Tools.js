@@ -15,5 +15,7 @@ const TOOLS = [
   { id: 'fkNav', title: 'Follow Foreign Keys', view: 'sqliteTableViewer.followForeignKeys', menu: false },
   // PRO7B (0.4.16): works on the open table (its selected rows or the rows in view), so it is in the row, not the Explorer.
   { id: 'batchEdit', title: 'Batch Edit a Column', view: 'sqliteTableViewer.batchEdit', menu: false },
+  // PRO8 (0.4.17): the whole database from the Explorer, or the open table and its rows from the row.
+  { id: 'sqlScript', title: 'Export as a SQL Script', ctx: 'sqliteTableViewer.sqlScript', view: 'sqliteTableViewer.sqlScript', menu: { when: DB_WHEN, group: 'navigation@28' } },
 ];
 module.exports = { PREFIX, TOOLS };

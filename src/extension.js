@@ -16,9 +16,11 @@ const { TOOLS: REACH1_TOOLS } = require('./reach1Tools');
 const { createSqlFiles } = require('./sqlFiles');
 const { createFkNav } = require('./fkNav');
 const { createBatchEdit } = require('./batchEdit'); // PRO7B: Zovo Pro "Batch Edit a Column"
+const { createSqlScript } = require('./sqlScript'); // PRO8: Zovo Pro "Export as a SQL Script"
 let sqlFiles = null; // PROVAL3: Zovo Pro "Run SQL from .sql files"
 let fkNav = null; // PROVAL3: Zovo Pro "Follow foreign keys"
 let batchEdit = null; // PRO7B: Zovo Pro "Batch edit a column"
+let sqlScript = null; // PRO8: Zovo Pro "Export as a SQL script"
 let reach = null; // REACH1 Pro tools row and Explorer entries
 
 let pro = { enabled: false, isPro: () => true, require: async () => true, state: () => ({ enabled: false, licensed: true, visible: false }), onDidChange: () => ({ dispose() {} }) };
@@ -328,6 +330,7 @@ class DatabaseEditorProvider {
       if (msg.type === 'proTools') { if (proTools) proTools.pick(uri); return; }
       if (msg.type === 'focus') { tab.focus = msg.row === null ? null : { row: msg.row, col: msg.col, version: msg.version, r0: msg.r0, r1: msg.r1 }; return; }
       if (msg.type === 'batchEdit') { if (batchEdit) batchEdit.onWebview(tab, msg); return; } // PRO7B: Pro tool, checked in batchEdit.js
+      if (msg.type === 'sqlScript') { if (sqlScript) sqlScript.onWebview(tab, msg); return; } // PRO8: Pro tool, checked in sqlScript.js
       if (msg.type === 'fkParent' || msg.type === 'fkChildren') { if (fkNav) fkNav.onWebview(tab, msg); return; } // PROVAL3: Pro jump, checked in fkNav.js
       if (editHost.handle(msg)) return;
       if (msg.type === 'runSql') {
@@ -367,7 +370,8 @@ function activate(context) {
   try { sqlFiles = createSqlFiles({ vscode, context, pro, tabs }); sqlFiles.register(); } catch { sqlFiles = null; }
   try { fkNav = createFkNav({ vscode, pro, tabs }); fkNav.register(context); } catch { fkNav = null; }
   try { batchEdit = createBatchEdit({ vscode, pro, tabs }); batchEdit.register(context); } catch { batchEdit = null; }
-  proTools.more = { ...(sqlFiles ? { sqlFiles: arg => sqlFiles.runFileOn(arg) } : {}), ...(fkNav ? { fkNav: arg => fkNav.command(arg) } : {}), ...(batchEdit ? { batchEdit: arg => batchEdit.command(arg) } : {}) };
+  try { sqlScript = createSqlScript({ vscode, pro, tabs }); sqlScript.register(context); } catch { sqlScript = null; }
+  proTools.more = { ...(sqlFiles ? { sqlFiles: arg => sqlFiles.runFileOn(arg) } : {}), ...(fkNav ? { fkNav: arg => fkNav.command(arg) } : {}), ...(batchEdit ? { batchEdit: arg => batchEdit.command(arg) } : {}), ...(sqlScript ? { sqlScript: arg => sqlScript.command(arg) } : {}) };
   reach = reach1Host.createReach1({ vscode, context, prefix: 'sqliteTableViewer', tools: REACH1_TOOLS, triesLeft: t => pro.triesLeft(t), isPro: () => pro.has(), enabled: () => vscode.workspace.getConfiguration('sqliteTableViewer').get('showProFeatures', true) !== false });
   reach.register();
   reach.entries(); // CYCLE2A: status bar item while a viewer is active, editor title bar menu

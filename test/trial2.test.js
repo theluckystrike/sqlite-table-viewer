@@ -61,7 +61,7 @@ const day = (d) => ({ ZOVO_TRIAL_TODAY: d });
 const TAG = (tag) => new RegExp(`client_reference_id=[0-9a-f-]{36}_${tag}_hex(&|$)`);
 
 test('TRIAL2 module version, labels, prices unchanged', () => {
-  assert.match(IDX.MODULE_VERSION, /^2026-11-19\.trial2(-conv3)?$/);
+  assert.match(IDX.MODULE_VERSION, /^2026-11-20\.conv8b(-conv3)?$/);
   assert.equal(IDX.TRIAL_LABEL, 'Try all Pro tools for 7 days, free, no card');
   assert.equal(IDX.TRIAL_ENDED_LINE, 'Your trial ended. USD 19 once keeps every Pro tool.');
   assert.equal(IDX.TRIAL_DAYS, 7);
@@ -91,7 +91,7 @@ test('TRIAL2 off under node --test unless { trial: true }: the SPON1 panel stays
   const f = fakeVscode();
   const p = IDX.createLicense({ vscode: f.vscode, context: f.context, sku: 'hex-pro', name: 'Zovo', product: 'Hex Viewer', cardBuyUrl: CARD, listing: 'hex', rails: [stub()], sharedFile: '', returnDelayMs: 0 });
   assert.equal(await p.requirePro('Checksums of File', { detail: 'x' }), false);
-  assert.deepEqual(f.log.modal[0].buttons.slice(0, 3), [SP, CB, SD]);
+  assert.deepEqual(f.log.modal[0].buttons.slice(0, 3), [CB, SP, SD]);
   assert.ok(!f.log.modal[0].buttons.includes(T));
   assert.equal(p.trial.enabled(), false);
 });
@@ -112,7 +112,7 @@ test('TRIAL2 the Pro panel: the trial button first, then Sponsors, card, See det
   assert.equal(await p.requirePro('Checksums of File', { detail: 'Hashes of the file.' }), false); // Escape: nothing runs
   const m = f.log.modal[0];
   assert.equal(m.msg, 'Checksums of File is part of Zovo Pro.');
-  assert.deepEqual(m.buttons, [T, SP, CB, SD, 'Pay with PayPal', 'Enter a key', 'Not now (tell us why)']);
+  assert.deepEqual(m.buttons, [T, CB, SP, SD, 'Pay with PayPal', 'Enter a key', 'Not now (tell us why)']);
   assert.match(m.detail, /^Try all Pro tools of Hex Viewer for 7 days, free\. No card and no account\. The trial starts only when you click its button\. It ends on its own on 27 Nov 2026\./);
   assert.match(m.detail, /Hashes of the file\./); // the SPON1 panel text follows
   assert.equal(f.log.opened.length, 0);
@@ -164,7 +164,7 @@ test('TRIAL2 day 6: still on; day 7: back to the free tries, the end panel one t
   assert.equal(await p.requirePro('Checksums of File', { detail: 'x' }), false);
   const end = f.log.modal[1];
   assert.equal(end.msg, 'Your trial ended. USD 19 once keeps every Pro tool.');
-  assert.deepEqual(end.buttons, [SP, CB, SD, 'Enter a key']);
+  assert.deepEqual(end.buttons, [CB, SP, SD, 'Enter a key']);
   assert.match(end.detail, /Your 7-day trial of the Hex Viewer Pro tools ended on 27 Nov 2026\. You already used the free try of Checksums of File\./);
   assert.match(end.detail, /Free features stay free\. USD 19 once funds the Pro tools\./);
   assert.match(f.log.opened[0], /^https:\/\/license\.zovo\.one\/gh\/zovo-pro\?/);
@@ -172,7 +172,7 @@ test('TRIAL2 day 6: still on; day 7: back to the free tries, the end panel one t
   // the next click: the SPON1 panel with the panel tag, no trial button
   f.answer(CB);
   assert.equal(await p.requirePro('Checksums of File', { detail: 'x' }), false);
-  assert.deepEqual(f.log.modal[2].buttons.slice(0, 3), [SP, CB, SD]);
+  assert.deepEqual(f.log.modal[2].buttons.slice(0, 3), [CB, SP, SD]);
   assert.ok(!f.log.modal[2].buttons.includes(T));
   assert.match(f.log.opened[1], TAG('panel'));
   env.ZOVO_TRIAL_TODAY = '2026-11-28';
@@ -212,7 +212,7 @@ test('TRIAL2 kill switch zovo.<listing>.trial.enabled = false: no trial button; 
   const off = fakeVscode({ setting: false });
   const p = mk(off);
   assert.equal(await p.requirePro('A', { detail: 'x' }), false);
-  assert.deepEqual(off.log.modal[0].buttons.slice(0, 3), [SP, CB, SD]);
+  assert.deepEqual(off.log.modal[0].buttons.slice(0, 3), [CB, SP, SD]);
   assert.match(off.log.modal[0].detail, /^(?!Try all Pro tools)/);
   assert.equal(p.trial.enabled(), false);
   const f = fakeVscode({ answers: [T] });

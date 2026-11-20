@@ -61,6 +61,7 @@ function installEdit(x) {
     tools.value = '';
     if (v === 'findReplace') vscode.postMessage({ type: 'findReplace' });
     else if (v === 'batchEdit') vscode.postMessage(x.focusMessage('batchEdit')); // PRO7B: Zovo Pro tool, checked in the host
+    else if (v === 'sqlScript') vscode.postMessage(x.focusMessage('sqlScript')); // PRO8: Zovo Pro tool, checked in the host
     else if (v) vscode.postMessage({ type: 'schemaAction', action: v, col: S.focus ? S.focus.c : undefined });
   });
   function renderTools(pm) {
@@ -79,6 +80,13 @@ function installEdit(x) {
       const o = el('option', null, 'Batch edit a column' + (p.licensed ? '' : ' (PRO)'));
       o.value = 'batchEdit';
       o.title = 'Set one column on the selected rows or on every row in view: a value, NULL or a SQL expression. One staged change with Undo (Zovo Pro' + (p.licensed ? ')' : ', 1 free try)');
+      tools.append(o);
+    }
+    // PRO8 (0.4.17): Zovo Pro "Export as a SQL script". It only reads, so it shows for any database (not only local files).
+    if (p.visible) {
+      const o = el('option', null, 'Export as a SQL script' + (p.licensed ? '' : ' (PRO)'));
+      o.value = 'sqlScript';
+      o.title = 'The whole database, this table, or its rows as INSERT, upsert, UPDATE or DELETE statements, in a new SQL tab or a .sql file (Zovo Pro' + (p.licensed ? ')' : ', 1 free try)');
       tools.append(o);
     }
   }

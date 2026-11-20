@@ -1,5 +1,5 @@
 'use strict';
-// SPON1 (wave18, 18 Nov 2026, module 2026-11-19.trial2): in the SQLite Editor Pro panel, "Pay with GitHub Sponsors
+// SPON1 (wave18, 18 Nov 2026, module 2026-11-20.conv8b): in the SQLite Editor Pro panel, "Pay with GitHub Sponsors
 // (USD 19 once)" is first (the license Worker /gh/ link, tag _panel_sqlite), the card button second, "See details" third.
 const test = require('node:test');
 const assert = require('node:assert');
@@ -34,7 +34,7 @@ const make = (answer) => { const log = { opened: [], modal: [], info: [] }; cons
 
 test('SPON1: Pro panel order is Sponsors, card, See details; the Sponsors URL has the _panel_sqlite tag', () => {
   const { pro } = make();
-  assert.deepStrictEqual(pro.license.buttons().slice(0, 3), ['Pay with GitHub Sponsors (USD 19 once)', 'Pay USD 19 by card', 'See details']);
+  assert.deepStrictEqual(pro.license.buttons().slice(0, 3), ['Pay USD 19 by card', 'Pay with GitHub Sponsors (USD 19 once)', 'See details']);
   assert.match(pro.license.panelSponsorsUrl(), /^https:\/\/license\.zovo\.one\/gh\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_panel_sqlite(&lang=[a-z-]+)?$/);
 });
 

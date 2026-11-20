@@ -39,7 +39,7 @@ function fakePanel() {
 
 test('reach1: module version is 2026-11-12.reach1', () => {
   const lic = require(path.join(root, 'src', process.env.ZOVO_LICENSE_DIR || 'license', 'index.js'));
-  assert.strictEqual(lic.MODULE_VERSION, '2026-11-19.trial2'); // CONV6 (was 2026-11-16.conv3); CONV4 (was 2026-11-15.conv2); TRIES2: 1 free try per Pro tool (OFFERAPPLY: offer module)
+  assert.strictEqual(lic.MODULE_VERSION, '2026-11-20.conv8b'); // CONV6 (was 2026-11-16.conv3); CONV4 (was 2026-11-15.conv2); TRIES2: 1 free try per Pro tool (OFFERAPPLY: offer module)
 });
 
 test('reach1: tries labels in the row (1 free try, 0 tries left; TRIES2)', () => {

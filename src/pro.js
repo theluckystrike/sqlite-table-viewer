@@ -1,5 +1,5 @@
 'use strict';
-// Zovo Pro for SQLite Editor (0.4.0; 0.4.9 adds Run SQL from .sql files and Follow foreign keys; 0.4.16 adds Batch edit a column). Three new Pro tools: compare two databases (schema and rows, a Markdown
+// Zovo Pro for SQLite Editor (0.4.0; 0.4.9 adds Run SQL from .sql files and Follow foreign keys; 0.4.16 adds Batch edit a column; 0.4.17 adds Export as a SQL script). Three new Pro tools: compare two databases (schema and rows, a Markdown
 // report and a SQL sync script that is never run here), ER diagram and schema document (SVG, Mermaid, Markdown),
 // and export every table in one go (an Excel workbook or one CSV file per table).
 //
@@ -39,6 +39,8 @@ const TOOLS = {
   sqlFiles: { name: 'Run SQL from .sql files', detail: 'Runs the statement under the cursor, the selection or the whole .sql file on a SQLite database you pick, asks for :name and ? parameters, shows the result sets in the grid and completes table and column names.' },
   fkNav: { name: 'Follow foreign keys', detail: 'Jumps from a key to its parent row, lists the rows in other tables that point to a row, and goes back.' },
   // PRO7B (0.4.16): the batch edit that the users of a paid rival ask for (out/PRO7B.md). Editing cells stays free.
+  // PRO8 (0.4.17): rival users ask for CRUD statements of rows, and a paid rival sells backup (out/PRO8.md 2.1).
+  sqlScript: { name: 'Export as a SQL script', detail: 'Writes the whole database or one table as a SQL script (the schema and every row; it loads into an empty database again), or the rows in view as INSERT, upsert, UPDATE or DELETE statements by primary key. It opens in a new SQL tab or goes to a .sql file.' },
   batchEdit: { name: 'Batch edit a column', detail: 'Sets one column on the selected rows or on every row in view to a value, NULL or a SQL expression, with a preview. One staged change with Undo; Save writes it with a backup first.' },
 };
 

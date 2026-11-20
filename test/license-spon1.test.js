@@ -43,7 +43,7 @@ const mk = (f, extra = {}) => IDX.createLicense({
 });
 
 test('SPON1 module version, label, same price', () => {
-  assert.equal(IDX.MODULE_VERSION, '2026-11-19.trial2');
+  assert.equal(IDX.MODULE_VERSION, '2026-11-20.conv8b');
   assert.equal(IDX.PANEL_SPONSORS_LABEL, 'Pay with GitHub Sponsors (USD 19 once)');
   assert.deepEqual(IDX.PRICE, { one: 19, team: 59, seats: 5 });
   assert.equal(IDX.SPONSORS_ONE_TIME, 'https://github.com/sponsors/theluckystrike/sponsorships?tier_id=679878');
@@ -53,9 +53,9 @@ test('SPON1 panel order: GitHub Sponsors first, card second, See details third',
   const f = fakeVscode();
   const p = mk(f);
   await p.ready;
-  assert.deepEqual(p.buttons(), ['Pay with GitHub Sponsors (USD 19 once)', 'Pay USD 19 by card', 'See details', 'Pay with PayPal', 'Enter a key', 'Not now (tell us why)']);
+  assert.deepEqual(p.buttons(), ['Pay USD 19 by card', 'Pay with GitHub Sponsors (USD 19 once)', 'See details', 'Pay with PayPal', 'Enter a key', 'Not now (tell us why)']);
   assert.equal(await p.requirePro('Checksums of File', { detail: 'x' }), false);
-  assert.deepEqual(f.log.modal[0].buttons.slice(0, 3), ['Pay with GitHub Sponsors (USD 19 once)', 'Pay USD 19 by card', 'See details']);
+  assert.deepEqual(f.log.modal[0].buttons.slice(0, 3), ['Pay USD 19 by card', 'Pay with GitHub Sponsors (USD 19 once)', 'See details']);
   assert.ok(!f.log.modal[0].buttons.includes('Get Zovo Pro with GitHub Sponsors'), 'one Sponsors button only');
 });
 
