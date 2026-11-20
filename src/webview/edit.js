@@ -60,14 +60,25 @@ function installEdit(x) {
     const v = tools.value;
     tools.value = '';
     if (v === 'findReplace') vscode.postMessage({ type: 'findReplace' });
+    else if (v === 'batchEdit') vscode.postMessage(x.focusMessage('batchEdit')); // PRO7B: Zovo Pro tool, checked in the host
     else if (v) vscode.postMessage({ type: 'schemaAction', action: v, col: S.focus ? S.focus.c : undefined });
   });
-  function renderTools() {
+  function renderTools(pm) {
     tools.textContent = '';
     const pro = E.proEnabled ? ' (Pro)' : '';
     for (const [v, label] of [['', 'Table tools…'], ['addColumn', 'Add column' + pro], ['renameColumn', 'Rename column' + pro], ['dropColumn', 'Drop column' + pro], ['renameTable', 'Rename table' + pro], ['findReplace', 'Find and replace in a column' + pro]]) {
       const o = el('option', null, label);
       o.value = v;
+      tools.append(o);
+    }
+    // PRO7B (0.4.16): Zovo Pro "Batch edit a column". Shown with the other Pro tools (setting showProFeatures);
+    // the PRO mark goes away when Pro is unlocked. A click asks the host, which checks the free try first.
+    if (pm) E.pro = { visible: !!pm.visible, licensed: !!pm.licensed, local: pm.local !== false };
+    const p = E.pro || {};
+    if (p.visible && p.local !== false) {
+      const o = el('option', null, 'Batch edit a column' + (p.licensed ? '' : ' (PRO)'));
+      o.value = 'batchEdit';
+      o.title = 'Set one column on the selected rows or on every row in view: a value, NULL or a SQL expression. One staged change with Undo (Zovo Pro' + (p.licensed ? ')' : ', 1 free try)');
       tools.append(o);
     }
   }
@@ -437,6 +448,7 @@ function installEdit(x) {
         renderTools();
         render();
         return false;
+      case 'pro': renderTools(msg); return false; // PRO7B: main.js keeps S.pro; redraw the Batch edit entry
       case 'pending': {
         const was = E.editing;
         E.editing = !!msg.editing;

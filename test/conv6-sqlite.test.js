@@ -40,7 +40,7 @@ function fakeContext() {
 
 test('CONV6: the module is 2026-11-19.trial2 (SPON1 on CONV6) and the package version is 0.4.14', () => {
   assert.strictEqual(lic.MODULE_VERSION, '2026-11-19.trial2');
-  assert.strictEqual(require(path.join(root, 'package.json')).version, '0.4.15');
+  assert.strictEqual(require(path.join(root, 'package.json')).version, '0.4.16'); // PRO7B (was 0.4.15)
 });
 
 test('CONV6: the viewer counts each opened file (noteOpen in resolveCustomEditor), with no UI', () => {

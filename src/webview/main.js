@@ -679,11 +679,20 @@ let focusSent = '';
 let focusTimer = null;
 /** The host keeps the selected cell, for "Follow Foreign Keys" from the Pro tools row, the status bar or the palette. */
 function sendFocus() {
-  const k = S.focus ? `${S.focus.r}:${S.focus.c}:${S.version}` : '';
+  const sel = S.focus ? currentSel() : null; // PRO7B: the selected rows, for Batch Edit a Column
+  const k = S.focus ? `${S.focus.r}:${S.focus.c}:${S.version}:${sel ? sel.r0 + '-' + sel.r1 : ''}` : '';
   if (k === focusSent) return;
   focusSent = k;
   clearTimeout(focusTimer);
-  focusTimer = setTimeout(() => vscode.postMessage(S.focus ? { type: 'focus', row: S.focus.r, col: S.focus.c, version: S.version } : { type: 'focus', row: null }), 120);
+  focusTimer = setTimeout(() => vscode.postMessage(focusMessage('focus')), 120);
+}
+/** PRO7B: the focused cell and the selected row range, as a 'focus' or 'batchEdit' message. */
+function focusMessage(type) {
+  if (!S.focus) return { type, row: null };
+  const sel = currentSel();
+  const m = { type, row: S.focus.r, col: S.focus.c, version: S.version };
+  if (sel) { m.r0 = sel.r0; m.r1 = sel.r1; }
+  return m;
 }
 
 function fkState() {
@@ -823,7 +832,7 @@ window.addEventListener('message', ev => {
     case 'pro':
       btnPro.hidden = !msg.visible || msg.local === false;
       proBadge.hidden = !!msg.licensed;
-      btnPro.title = msg.licensed ? 'Compare with another database, ER diagram and schema document, export all tables, run a .sql file, follow foreign keys (Zovo Pro)' : 'Compare with another database, ER diagram and schema document, export all tables, run a .sql file, follow foreign keys (Zovo Pro, 1 free try each)';
+      btnPro.title = msg.licensed ? 'Compare with another database, ER diagram and schema document, export all tables, run a .sql file, follow foreign keys, batch edit a column (Zovo Pro)' : 'Compare with another database, ER diagram and schema document, export all tables, run a .sql file, follow foreign keys, batch edit a column (Zovo Pro, 1 free try each)';
       S.pro = { visible: !!msg.visible, licensed: !!msg.licensed };
       renderNav();
       break;
@@ -1031,6 +1040,7 @@ function move(dr, dc) {
 edit = installEdit({
   S, el, vscode, fmtN, app, toolbar, banners, roBadge, grid, gridWrap, cellPanel, content,
   flash, currentSel, openCell, ensureVisible, schedule, updateStatus, cellValue, cellElement, move,
+  focusMessage, // PRO7B
 });
 
 setTab('data');

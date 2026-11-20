@@ -13,5 +13,7 @@ const TOOLS = [
   { id: 'sqlFiles', title: 'Run .sql Files on the Database', ctx: 'sqliteTableViewer.runSqlFileOnDatabase', view: 'sqliteTableViewer.runSqlFileOnDatabase', menu: { when: DB_WHEN, group: 'navigation@26' } },
   // PROVAL3: needs a selected cell in the open viewer, so it is in the row (and the Pro pick), not the Explorer.
   { id: 'fkNav', title: 'Follow Foreign Keys', view: 'sqliteTableViewer.followForeignKeys', menu: false },
+  // PRO7B (0.4.16): works on the open table (its selected rows or the rows in view), so it is in the row, not the Explorer.
+  { id: 'batchEdit', title: 'Batch Edit a Column', view: 'sqliteTableViewer.batchEdit', menu: false },
 ];
 module.exports = { PREFIX, TOOLS };

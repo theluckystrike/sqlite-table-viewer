@@ -406,5 +406,6 @@ function openSession(SQL, bytes, opts = {}) {
 
 require('./editing').installEditing(Session);
 require('./navbatch').installNav(Session); // PROVAL3: .sql file runs and foreign key jumps (gated in the host)
+require('./batchedit').installBatch(Session); // PRO7B: Batch Edit a Column (gated in the host, src/batchEdit.js)
 
 module.exports = { Session, openSession, PAGE_MAX, LIST_MAX };

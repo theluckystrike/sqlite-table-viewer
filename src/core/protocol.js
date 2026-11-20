@@ -64,7 +64,17 @@ function validateWebviewMessage(m) {
       return isInt(m.row) && isInt(m.col, 0, 100000) && isInt(m.version) ? { type: 'fkChildren', row: m.row, col: m.col, version: m.version } : null;
     case 'focus':
       if (m.row === null) return { type: 'focus', row: null, col: null, version: null };
-      return isInt(m.row) && isInt(m.col, 0, 100000) && isInt(m.version) ? { type: 'focus', row: m.row, col: m.col, version: m.version } : null;
+      if (!(isInt(m.row) && isInt(m.col, 0, 100000) && isInt(m.version))) return null;
+      // PRO7B: the selected row range (optional), for Batch Edit a Column on the selected rows.
+      if (isInt(m.r0) && isInt(m.r1) && m.r1 >= m.r0) return { type: 'focus', row: m.row, col: m.col, version: m.version, r0: m.r0, r1: m.r1 };
+      return { type: 'focus', row: m.row, col: m.col, version: m.version };
+    // PRO7B (0.4.16): Batch Edit a Column from the Table tools menu. A Zovo Pro tool: the host checks the free try before
+    // it asks the worker. The webview can never send batchInfo, batchPreview or batchApply (they are not here).
+    case 'batchEdit':
+      if (m.row === null || m.row === undefined) return { type: 'batchEdit', row: null, col: null, version: null };
+      if (!(isInt(m.row) && isInt(m.col, 0, 100000) && isInt(m.version))) return null;
+      if (isInt(m.r0) && isInt(m.r1) && m.r1 >= m.r0) return { type: 'batchEdit', row: m.row, col: m.col, version: m.version, r0: m.r0, r1: m.r1 };
+      return { type: 'batchEdit', row: m.row, col: m.col, version: m.version };
     case 'fkBack': case 'fkUnpin': case 'closeResults':
       return { type: m.type };
     case 'showResult':

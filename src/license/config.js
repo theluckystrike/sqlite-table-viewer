@@ -37,6 +37,11 @@ module.exports = {
         "id": "fkNav",
         "title": "Follow Foreign Keys",
         "line": "Jumps from a key to its parent row and lists the rows that point to a row."
+      },
+      {
+        "id": "batchEdit",
+        "title": "Batch Edit a Column",
+        "line": "Sets one column on many rows to a value, NULL or a SQL expression, with Undo."
       }
     ]
   }

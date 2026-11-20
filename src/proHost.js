@@ -169,6 +169,7 @@ function createProTools({ vscode, pro, extensionPath }) {
     const more = api.more || {};
     if (more.sqlFiles) items.push({ id: 'sqlFiles', label: '$(play) Run a .sql file on this database…', description: left('sqlFiles'), detail: 'Runs the statements of a .sql file with parameters; the results show in this grid.' });
     if (more.fkNav) items.push({ id: 'fkNav', label: '$(references) Follow foreign keys from the selected cell…', description: left('fkNav'), detail: 'The parent row of a key, or the rows in other tables that point to this row. Back returns.' });
+    if (more.batchEdit) items.push({ id: 'batchEdit', label: '$(edit) Batch edit a column…', description: left('batchEdit'), detail: 'One column on the selected rows or every row in view: a value, NULL or a SQL expression. Staged with Undo.' }); // PRO7B
     const p = await vscode.window.showQuickPick(items.map(mark), { title: 'SQLite Editor Pro tools', placeHolder: 'Pick a tool' });
     if (!p) return false;
     if (more[p.id]) return more[p.id](arg);
