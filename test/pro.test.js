@@ -48,7 +48,7 @@ test('Pro is on in 0.4.0, but the 0.3.0 table tools stay free (require always sa
   const pro = createPro({ vscode: v, context: fakeContext(), license: fakeLicense(false) });
   for (const k of Object.keys(FEATURES)) assert.equal(await pro.require(k), true, k);
   assert.equal(pro.isPro(), true, 'the old isPro() check used by editHost stays true');
-  assert.deepEqual(Object.keys(TOOLS).sort(), ['compare', 'erd', 'exportAll', 'fkNav', 'sqlFiles']); // PROVAL3 (0.4.9): + sqlFiles, fkNav
+  assert.deepEqual(Object.keys(TOOLS).sort(), ['batchEdit', 'compare', 'erd', 'exportAll', 'fkNav', 'sqlFiles']); // PRO7B (0.4.16): + batchEdit; PROVAL3 (0.4.9): + sqlFiles, fkNav
 });
 
 test('1 free try per tool (TRIES2); a try is used by spend() only, after the files were written', async () => {
@@ -87,7 +87,7 @@ test('2nd use (TRIES2: 1 free try): one dialog that names USD 19; Escape (false)
   const { createLicense } = require('../src/license');
   const real = createLicense({ vscode: { window: {}, commands: { registerCommand: () => ({ dispose() {} }) } }, context: { subscriptions: [], secrets: { get: async () => undefined, onDidChange: () => ({ dispose() {} }) }, globalState: { get: () => undefined, update: async () => {} } }, sku: 'sqlite-pro', name: 'Zovo', product: 'SQLite Editor', proTools: ['Compare databases', 'ER diagram and schema document', 'Export all tables'] });
   const text = real.panelDetail('ER diagram and schema document', lic.asked[0][1]);
-  assert.match(text, /^One key turns on Pro in every Zovo extension, for life\. USD 19 once\.\n\nYou tried ER diagram and schema document once for free\. Zovo Pro keeps it on for every file, with the other 4 Pro tools of SQLite Editor\./); // OFFERAPPLY: value line first; CONV4: the short panel's value line (was "You used the free try of ... on this computer.")
+  assert.match(text, /^One key turns on Pro in every Zovo extension, for life\. USD 19 once\.\n\nYou tried ER diagram and schema document once for free\. Zovo Pro keeps it on for every file, with the other 5 Pro tools of SQLite Editor\./); // PRO7B: 6 tools (was 4 others); OFFERAPPLY: value line first; CONV4: the short panel's value line (was "You used the free try of ... on this computer.")
   assert.doesNotMatch(text, /It also turns on|free tr(y|ies) used/); // CONV4 (short panel, tools: []): the value line counts the other Pro tools instead (OFFER listed them here)
   assert.deepEqual(ctx.store.get(TRIES_KEY), { erd: 1 }, 'Escape did not change the count');
   lic.setAnswer(true); // unlocked in the dialog
