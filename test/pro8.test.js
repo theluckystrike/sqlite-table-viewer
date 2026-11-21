@@ -424,7 +424,7 @@ test('wiring: TOOLS, Pro tools row and Explorer menu, Zovo Pro tab, palette comm
   assert.ok(ROW.some(t => t.id === 'sqlScript' && t.view === 'sqliteTableViewer.sqlScript' && t.ctx === 'sqliteTableViewer.sqlScript' && t.menu && /proVisible/.test(t.menu.when)));
   assert.ok(config.pro_info.tools.some(t => t.id === 'sqlScript' && t.title && t.line));
   const cmds = new Map(pkg.contributes.commands.map(c => [c.command, c]));
-  assert.match(cmds.get('sqliteTableViewer.sqlScript').title, /\(Pro\)…$/);
+  assert.match(cmds.get('sqliteTableViewer.sqlScript').title, /\(Pro, 1 free try\)$/); // REACH2 palette title
   assert.equal(cmds.get('sqliteTableViewer.zovoPro.sqlScript').title, 'Zovo Pro: Export as a SQL Script');
   const pal = pkg.contributes.menus.commandPalette;
   assert.ok(pal.some(m => m.command === 'sqliteTableViewer.sqlScript' && m.when === 'sqliteTableViewer.proVisible'));
@@ -463,5 +463,5 @@ test('wiring: README and CHANGELOG name the tool; the free list stays', () => {
   assert.match(readme, /editing cells and rows, Save with a backup/);
   const ch = fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8');
   assert.match(ch, /^## 0\.4\.17[\s\S]*Export as a SQL script/m);
-  assert.equal(pkg.version, '0.4.17');
+  assert.equal(pkg.version, '0.4.18'); // REACH2 (was 0.4.17)
 });

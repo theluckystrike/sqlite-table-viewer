@@ -113,6 +113,9 @@ class DatabaseEditorProvider {
     let worker = null;
     let disposed = false;
     let webviewReady = false;
+    let webviewReadyAt = 0; // REACH2: a schema reply right after a (re)load is not a user action
+    let schemaAsked = false;
+    let lastSql = ''; // REACH2: the last query (a JOIN names Follow Foreign Keys in the Also line)
     let fatal = null;
     let exportTarget = null;
     let counted = false; // one success per opened tab, for the rating prompt
@@ -163,6 +166,10 @@ class DatabaseEditorProvider {
         if (msg.type === 'opened') readyDone({ ok: true });
         if (msg.type === 'error' && !msg.transient) { readyDone({ ok: false, message: msg.message }); dropReplies(msg.message); }
         if (msg.type === 'copyResult') return onCopy(msg);
+        if (msg.type === 'saved' && reach) reach.also('compare', uri); // REACH2: after a free save of edits
+        if (msg.type === 'sqlDone' && reach) reach.also(/\bjoin\b/i.test(lastSql) ? 'fkNav' : 'sqlFiles', uri); // REACH2: after a free query
+        if (msg.type === 'schema' && schemaAsked && reach) { schemaAsked = false; reach.also('erd', uri); } // REACH2: after a Schema tab click
+        if (msg.type === 'flash' && /^Replaced in /.test(String(msg.message || '')) && reach) reach.also('batchEdit', uri); // REACH2: after a free find and replace
         if (editHost.onWorker(msg)) return;
         if (msg.type === 'exportResult') return onExport(msg);
         if (msg.type === 'error' && !msg.transient) { fatal = msg; rating.failure(); }
@@ -259,6 +266,7 @@ class DatabaseEditorProvider {
     const onCopy = async msg => {
       await vscode.env.clipboard.writeText(msg.text || '');
       toWebview({ type: 'copied', rows: msg.rows, format: msg.format, truncated: !!msg.truncated });
+      if (reach && msg.rows > 0) reach.also('sqlScript', uri); // REACH2: after a free copy of rows
       if (msg.truncated) vscode.window.showWarningMessage(`Copied the first ${Number(msg.rows).toLocaleString('en-US')} rows (sqliteTableViewer.copyMaxRows).`);
     };
 
@@ -297,6 +305,7 @@ class DatabaseEditorProvider {
         return;
       }
       toWebview({ type: 'exported', ok: true, rows: msg.rows, bytes: msg.bytes, format: msg.format, truncated: msg.truncated });
+      if (reach) reach.also('exportAll', uri); // REACH2: after a free export of one table
       vscode.window.showInformationMessage(`Exported ${Number(msg.rows).toLocaleString('en-US')} rows to ${path.posix.basename(target.path)}.` + (msg.truncated ? ' The export stopped at sqliteTableViewer.exportMaxRows.' : ''));
     };
 
@@ -305,8 +314,11 @@ class DatabaseEditorProvider {
     panel.webview.onDidReceiveMessage(async raw => {
       const msg = validateWebviewMessage(raw);
       if (!msg) return;
+      if (msg.type === 'schema' && webviewReadyAt && Date.now() - webviewReadyAt > 3000) schemaAsked = true; // REACH2: a click, not a restored tab
+      if (msg.type === 'runSql') lastSql = String(msg.sql || ''); // REACH2
       if (msg.type === 'ready') {
         webviewReady = true;
+        webviewReadyAt = Date.now(); // REACH2
         // proEnabled stays false: the 0.3.0 table tools it marked are free. The 0.4.0 Pro tools use the 'pro' message.
         panel.webview.postMessage({ type: 'init', fileName: name, history: history(), canEdit: uri.scheme === 'file', proEnabled: false, isPro: true });
         panel.webview.postMessage({ type: 'pro', ...pro.state(), local: uri.scheme === 'file' });
@@ -328,6 +340,7 @@ class DatabaseEditorProvider {
       }
       if (msg.type === 'export') { startExport(msg.format); return; }
       if (msg.type === 'proTools') { if (proTools) proTools.pick(uri); return; }
+      if (msg.type === 'proTool') { vscode.commands.executeCommand(`sqliteTableViewer.zovoPro.${msg.id}`, { surface: 'cell', uri: uri.toString() }); return; } // REACH2: the cell right-click menu
       if (msg.type === 'focus') { tab.focus = msg.row === null ? null : { row: msg.row, col: msg.col, version: msg.version, r0: msg.r0, r1: msg.r1 }; return; }
       if (msg.type === 'batchEdit') { if (batchEdit) batchEdit.onWebview(tab, msg); return; } // PRO7B: Pro tool, checked in batchEdit.js
       if (msg.type === 'sqlScript') { if (sqlScript) sqlScript.onWebview(tab, msg); return; } // PRO8: Pro tool, checked in sqlScript.js
@@ -377,7 +390,7 @@ function activate(context) {
   reach.entries(); // CYCLE2A: status bar item while a viewer is active, editor title bar menu
   context.subscriptions.push(pro.onDidChange(() => reach.refresh()));
   context.subscriptions.push(pro.onDidUse(() => reach.refresh())); // TRIES2: new tries label right after a try is used
-  rating = createRatingPrompt({ vscode, context, extensionId: 'zovo.sqlite-table-viewer', section: 'sqliteTableViewer', name: 'SQLite Editor' });
+  rating = createRatingPrompt({ vscode, context, extensionId: 'zovo.sqlite-table-viewer', section: 'sqliteTableViewer', name: 'SQLite Editor', policy: 'reach2' }); // REACH2: once, 3 good files on 2 days, never after a Pro panel
   registerSupport({ vscode, context, prefix: 'sqliteTableViewer', selfId: 'zovo.sqlite-table-viewer' });
   context.subscriptions.push(
     vscode.window.registerCustomEditorProvider(VIEW_TYPE, provider, { webviewOptions: { retainContextWhenHidden: false }, supportsMultipleEditorsPerDocument: true }),

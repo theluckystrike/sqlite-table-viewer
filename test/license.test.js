@@ -211,7 +211,7 @@ test('facade unlock() with no rail id: the "I already paid" quick pick, GitHub S
 });
 
 test('EXEC14 order: panel [Get Zovo Pro, USD 19] [Pay with PayPal] [I already paid]; the paid pick lists Sponsors, key, other rails', async () => {
-  assert.equal(IDX.MODULE_VERSION, '2026-11-20.conv8b'); // SPON1
+  assert.equal(IDX.MODULE_VERSION, '2026-11-21.reach2'); // SPON1
   const polar = { id: 'polar', label: 'Polar', ready: Promise.resolve(), isPro: () => false, unlock: async () => ({ pro: false, reason: 'cancelled' }) };
   let buttons;
   const f = fakeVscode({ info: (msg, rest) => { if (rest[0] && rest[0].modal) buttons = rest.slice(1); return undefined; } });
@@ -535,7 +535,7 @@ test('CARD1 Pay by card opens card_buy_url with the stable random install id; ar
   assert.match(f.log.opened[0], /^https:\/\/license\.zovo\.one\/buy\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_panel$/);
   await f.log.commands['hexViewer.payByCard']();
   assert.equal(f.log.opened[1], f.log.opened[0].replace(/_panel$/, '_palette'), 'same install id on every click (CARD2: the surface tag differs)');
-  assert.deepEqual([...f.global.keys()].sort(), ['zovo.cardClick', 'zovo.license.installId'].sort()); // the random install id; CONV8FIX: + the card-click mark (no Sponsors after it)
+  assert.deepEqual([...f.global.keys()].sort(), ['zovo.cardClick', 'zovo.license.installId', 'zovo.proPanel'].sort()); // the random install id; CONV8FIX: + the card-click mark (no Sponsors after it)
   // the other buttons
   const s = panelOf({}, 'Get Zovo Pro with GitHub Sponsors');
   await mk(s, { cardBuyUrl: CARD }).requirePro('Checksums');
@@ -637,7 +637,7 @@ const refOf = (u) => new URL(u).searchParams.get('client_reference_id');
 const WORKER_HINT = 'VS Code will ask to open license.zovo.one, our Stripe checkout. Choose Open.';
 
 test('CARD2 getPro with card_buy_url: one pick, 4 rows in order, title + one hint line; nothing opens until a pick', async () => {
-  assert.equal(IDX.MODULE_VERSION, '2026-11-20.conv8b'); // SPON1
+  assert.equal(IDX.MODULE_VERSION, '2026-11-21.reach2'); // SPON1
   const f = pickSpy(fakeVscode(), undefined);
   const pro = mk(f, { cardBuyUrl: CARD, commandPrefix: 'hexViewer' });
   await pro.ready;
@@ -740,7 +740,7 @@ test('CARD2 the Pro panel keeps its 4 buttons; the trust line ends the text; Spo
   assert.match(f.log.opened[0], /^https:\/\/license\.zovo\.one\/gh\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_panel(_[a-z0-9]+)?(&lang=[a-z-]+)?$/);
   assert.equal(f.log.picks.length, 0);
   const d = pro.panelDetail('Checksums', { triesUsed: 3 });
-  assert.ok(d.endsWith('\n\n' + WORKER_HINT + '\n' + IDX.SELLER_LINE), d); // OFFER: the seller line is last
+  assert.ok(d.endsWith('\n\n' + IDX.TRUST_LINE + '\n' + WORKER_HINT + '\n' + IDX.SELLER_LINE), d); // REACH2: trust line first // OFFER: the seller line is last
   assert.equal(pro.trustHint(), WORKER_HINT);
   // a Stripe Payment Link in card_buy_url: the line names stripe.com
   const sl = pickSpy(fakeVscode(), undefined);

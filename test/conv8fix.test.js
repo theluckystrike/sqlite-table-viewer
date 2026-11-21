@@ -73,7 +73,7 @@ const macRow = (items) => { const b = [...items, 'Cancel']; const c = b.pop(); b
 const fromPrimary = (row) => [...row.filter((x) => x !== 'Cancel')].reverse();
 
 test('CONV8FIX module version 2026-11-20.conv8b, the card-click key, prices and labels unchanged', () => {
-  assert.match(IDX.MODULE_VERSION, /^2026-11-20\.conv8b(-conv3)?$/);
+  assert.match(IDX.MODULE_VERSION, /^2026-11-2[01]\.(conv8b|reach2)(-conv3)?$/);
   assert.equal(IDX.CARD_CLICK_KEY, 'zovo.cardClick');
   assert.deepEqual(IDX.PRICE, { one: 19, team: 59, seats: 5 });
   assert.deepEqual(IDX.BADGE_SURFACES, ['toolbar', 'status', 'footer', 'panel']);

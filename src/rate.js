@@ -1,5 +1,5 @@
 'use strict';
-// Shared Zovo rating ask, v2.3 (factory/sprint/rating/rate.js, copied to src/rate.js in each extension).
+// Shared Zovo rating ask, v2.3 with the REACH2 policy (21 Nov 2026) (factory/sprint/rating/rate.js, copied to src/rate.js).
 // No network and no telemetry. State lives only in context.globalState. The one outbound action is the
 // review page of the store the editor installs from (VS Code: Marketplace; Cursor, Windsurf, VSCodium and other
 // Open VSX editors: Open VSX), opened by the user's own click on "Rate it".
@@ -18,6 +18,11 @@
 // - At most 2 asks in all, at most 1 per window session, only while the window has focus.
 // - Never after an error: no ask in a session where a file failed to open, and none for 24 hours after a failure.
 // - The setting <section>.askForRating = false turns it off.
+// - REACH2 (21 Nov 2026, sprint v10), for every policy: never after a Pro panel. No ask for 24 hours after a Pro panel
+//   (globalState 'zovo.proPanel', written by the license module 2026-11-21.reach2, or the product's proPanel() call).
+// - REACH2 policy (createRatingPrompt({ policy: 'reach2' })): the ask shows once, after 3 files opened without an
+//   error on 2 different local days. The 30-minute span, the 2-minute warm-up, the 3-second delay and the error
+//   rules stay. Without the option the v2.3 numbers above apply.
 // The rules are pure functions (recordSuccess, recordFailure, decide, recordAnswer, isSampleFile) for unit tests.
 
 const STATE_KEY = 'zovo.rating.v2'; // v2.1 keeps the v2 key and reads v2 states in place
@@ -44,9 +49,16 @@ const CLOCK_ENV = 'ZOVO_RATING_CLOCK_OFFSET_DAYS';
 const CLOCK_ENV_HOURS = 'ZOVO_RATING_CLOCK_OFFSET_HOURS';
 const MARKETPLACE = 'marketplace';
 const OPENVSX = 'openvsx';
+// REACH2 constants after the v2.3 ones, so a minified bundle keeps "2.3" next to "Rate it" (RATE6 check_rating.py).
+const MAX_DAYS = 8; // REACH2: local days with a good file kept in the state
+const PRO_PANEL_KEY = 'zovo.proPanel'; // REACH2: { at } of the last Pro panel (license module 2026-11-21.reach2)
+const PANEL_QUIET_MS = DAY_MS; // REACH2: no ask for this long after a Pro panel
+// REACH2: the numbers of a policy. 'v2.3' is the default; 'reach2' asks once, after 3 good files on 2 different days.
+const POLICIES = { 'v2.3': { minFiles: MIN_FILES, minDays: 1, maxAsks: 2 }, reach2: { minFiles: 3, minDays: 2, maxAsks: 1 } };
+const policyOf = (p) => (p && typeof p === 'object' ? p : POLICIES[p] || POLICIES['v2.3']);
 
 function freshState() {
-  return { rules: RULES, count: 0, sessions: [], asks: 0, nextAskAt: 0, lastErrorAt: 0, done: false };
+  return { rules: RULES, count: 0, sessions: [], useDays: [], asks: 0, nextAskAt: 0, lastErrorAt: 0, done: false };
 }
 
 const num = (v, d) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : d);
@@ -85,6 +97,9 @@ function normalize(raw) {
     const end = days.length ? dayEnd(days[days.length - 1]) : 0;
     s.sessions = end ? [end] : [];
   }
+  // REACH2: the local days with a good file. An older state has none: its session starts give the days.
+  const ud = Array.isArray(raw.useDays) ? raw.useDays.filter(isDay) : s.sessions.map(dayKey);
+  s.useDays = [...new Set(ud)].sort().slice(-MAX_DAYS);
   s.asks = Math.min(MAX_ASKS, num(raw.asks, 0));
   s.nextAskAt = num(raw.nextAskAt, 0);
   s.lastErrorAt = num(raw.lastErrorAt, 0);
@@ -122,6 +137,7 @@ function recordSuccess(state, now, sessionStart) {
   s.count += 1;
   const start = num(sessionStart, 0) || num(now, 0);
   if (start) s.sessions = cleanSessions([...s.sessions, start]);
+  if (num(now, 0)) s.useDays = [...new Set([...s.useDays, dayKey(num(now, 0))])].sort().slice(-MAX_DAYS); // REACH2
   return s;
 }
 
@@ -134,14 +150,18 @@ function recordFailure(state, now) {
 
 /**
  * Should the ask show now? Call it right after recordSuccess, and again just before showing.
- * env: { now, enabled, focused, askedThisSession, errorThisSession, windowAgeMs? (time since this window's first good file) }
+ * env: { now, enabled, focused, askedThisSession, errorThisSession, windowAgeMs? (time since this window's first good file),
+ *        lastPanelAt? (REACH2: time of the last Pro panel), policy? (REACH2: 'reach2' or the default 'v2.3') }
  */
 function decide(state, env) {
   const s = normalize(state);
   if (s.done || !env.enabled) return false;
   if (env.askedThisSession || env.errorThisSession || env.focused === false) return false;
-  if (s.asks >= MAX_ASKS) return false;
-  if (s.count < MIN_FILES || usedForMs(s, env.now) < MIN_SPAN_MS) return false;
+  const pol = policyOf(env.policy); // REACH2
+  if (s.asks >= Math.min(MAX_ASKS, pol.maxAsks)) return false;
+  if (s.count < pol.minFiles || usedForMs(s, env.now) < MIN_SPAN_MS) return false;
+  if (s.useDays.length < pol.minDays) return false; // REACH2
+  if (env.lastPanelAt && env.now - env.lastPanelAt < PANEL_QUIET_MS) return false; // REACH2: never after a Pro panel
   if (typeof env.windowAgeMs === 'number' && env.windowAgeMs < WARMUP_MS) return false;
   if (s.lastErrorAt && env.now - s.lastErrorAt < ERROR_QUIET_MS) return false;
   return env.now >= s.nextAskAt;
@@ -243,7 +263,7 @@ function isSampleFile(target, roots) {
 }
 
 /**
- * opts: { vscode, context, extensionId, section, name, now?, delayMs? }
+ * opts: { vscode, context, extensionId, section, name, now?, delayMs?, policy? (REACH2: 'reach2') }
  * Returns { success(target?), failure(), openReview(), pickItem(), reviewUrl }. Call success(document.uri) once per
  * file that opened without an error, failure() when a file could not be opened. success() without a target counts
  * the file (as in v2), so pass the uri to keep walkthrough samples out.
@@ -266,6 +286,9 @@ function createRatingPrompt(opts) {
   let sessionStart = 0;
   let windowStart = 0; // v2.3: this window's first good file
   let busy = false;
+  const policy = opts.policy === 'reach2' ? 'reach2' : 'v2.3'; // REACH2
+  let panelAt = 0; // REACH2: a product's own Pro panel in this window (proPanel())
+  const lastPanel = () => Math.max(panelAt, safe(() => { const v = store.get(PRO_PANEL_KEY); return v && Number.isFinite(v.at) ? v.at : 0; }, 0));
 
   function load() {
     const cur = store.get(STATE_KEY);
@@ -279,6 +302,8 @@ function createRatingPrompt(opts) {
     focused: safe(() => vscode.window.state.focused !== false, true),
     askedThisSession,
     errorThisSession,
+    lastPanelAt: usable ? lastPanel() : panelAt,
+    policy,
   });
   const envAt = () => { const e = env(); e.windowAgeMs = windowStart ? Math.max(0, e.now - windowStart) : 0; return e; };
 
@@ -333,6 +358,8 @@ function createRatingPrompt(opts) {
     success: (target) => success(target).catch(() => {}),
     failure: () => failure().catch(() => {}),
     openReview: () => openReview().catch(() => {}),
+    proPanel: () => { panelAt = now(); }, // REACH2: a product's own Pro panel showed
+    policy,
     pickItem: () => ({ label: `$(star) Rate ${name}`, description: `opens the ${storeLabel(reviewStore)} review page`, zovoRate: true }),
     reviewUrl: url,
   };
@@ -342,7 +369,7 @@ module.exports = {
   createRatingPrompt, decide, recordSuccess, recordFailure, recordAnswer, normalize, freshState, fromV1,
   spreadMs, usedForMs, cleanSessions, dayKey, dayEnd, reviewUrl, storeFor, storeLabel, messageFor, clockOffsetMs, isSampleFile,
   sampleRoots, targetPath,
-  STATE_KEY, OLD_KEY, RULES, HOUR_MS, DAY_MS, MIN_FILES, MIN_GAP_MS, MIN_SPAN_MS, WARMUP_MS, RETRY_DAYS, MAX_SESSIONS,
+  STATE_KEY, OLD_KEY, RULES, HOUR_MS, DAY_MS, MIN_FILES, MAX_DAYS, PRO_PANEL_KEY, PANEL_QUIET_MS, POLICIES, policyOf, MIN_GAP_MS, MIN_SPAN_MS, WARMUP_MS, RETRY_DAYS, MAX_SESSIONS,
   ASK_DELAY_MS, LATER_DAYS, MAX_ASKS, ERROR_QUIET_MS, RATE, LATER, NEVER, RATED, CLOCK_ENV, CLOCK_ENV_HOURS, MARKETPLACE,
   OPENVSX,
 };

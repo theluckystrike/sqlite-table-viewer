@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.18 (2026-11-21)
+
+- Each Zovo Pro tool is now where you work. It is in the Pro tools row and in the Command Palette as "<tool> (Pro, 1 free try)". Database tools are also in the Explorer right-click menu ("Zovo Pro: <tool>"). Batch Edit a Column and Export as a SQL Script are also in the right-click menu of a cell, next to a free Copy.
+- After a free action, the Pro tools row shows one line for a related tool. Examples: after a copy of rows, "Also: Export as a SQL Script (1 free try)"; after Save, "Also: Compare SQLite Databases (1 free try)". The first click runs the free try. A later click opens the Zovo Pro window.
+- "Run SQL Statement on a SQLite Database" shows in the Command Palette only while a .sql file is open. It stays in the editor's right-click menu and above each statement.
+- The Zovo Pro window and this README say: "Pay once. Key works offline, no account. 14-day refund." The seller is Zovo.
+- The rating question shows one time at most, after 3 files opened on 2 different days, and never after the Zovo Pro window.
+- No price change. Free features stay free. Nothing shows when a file opens.
+
 ## 0.4.17 (2026-11-21)
 
 - New Pro tool: Export as a SQL script. It writes the whole database, or one table, as one SQL script: the schema and every row. Run the script on an empty SQLite database to get the same tables and rows.

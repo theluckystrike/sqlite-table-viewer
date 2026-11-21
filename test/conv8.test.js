@@ -70,7 +70,7 @@ const BADGE = 'The Pro tools of Hex Viewer are part of Zovo Pro.';
 const ref = (u) => new URL(u).searchParams.get('client_reference_id');
 
 test('CONV8 module version, badge surfaces, prices and labels unchanged', () => {
-  assert.match(IDX.MODULE_VERSION, /^2026-11-20\.conv8b?(-conv3)?$/);
+  assert.match(IDX.MODULE_VERSION, /^2026-11-2[01]\.(conv8b?|reach2)(-conv3)?$/);
   assert.deepEqual(IDX.BADGE_SURFACES, ['toolbar', 'status', 'footer', 'panel']);
   assert.deepEqual(IDX.PRICE, { one: 19, team: 59, seats: 5 });
   assert.equal(IDX.PANEL_CARD_LABEL, CB);

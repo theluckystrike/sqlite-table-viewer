@@ -165,8 +165,47 @@ function createUsedTracker({ globalState, tools, triesOf }) {
   return { base, check, get note() { return note; }, clear() { note = null; } };
 }
 
+// REACH2 (21 Nov 2026): the Pro tool where the user acts. Text only; each product places it (no popup, no toast, not on open).
+// alsoText: the one quiet line right after a related free action ends ("Also: <tool> (1 free try)"; after the try "(Pro)").
+// paletteTitle: the Command Palette title "<tool> (Pro, 1 free try)".
+// createAlsoStatus: for text-editor listings with no viewer: one status bar item with that text for `ms` (default 20 s)
+//   after the free action, then hidden. A click runs the tool command. A new call replaces the old item text.
+const ALSO_MS = 20000;
+function alsoText(title, left = DEFAULT_TRIES) {
+  const t = String(title || '').trim();
+  if (!t) return '';
+  return Number(left) > 0 ? `Also: ${t} (1 free try)` : `Also: ${t} (Pro)`;
+}
+function paletteTitle(title) {
+  const t = String(title || '').trim();
+  return t ? `${t} (Pro, 1 free try)` : '';
+}
+function createAlsoStatus(vscode, { id = 'zovo.reach2.also', priority = 99 } = {}) {
+  let item = null;
+  let timer = null;
+  function show({ title, left = DEFAULT_TRIES, command, args, tooltip, ms = ALSO_MS } = {}) {
+    const text = alsoText(title, left);
+    if (!text || !command) return null;
+    try {
+      if (!item) item = vscode.window.createStatusBarItem(id, vscode.StatusBarAlignment.Left, priority);
+      item.text = `$(tools) ${text}`;
+      item.tooltip = tooltip || `${text}. Runs ${String(title).trim()}.`;
+      item.command = args === undefined ? command : { command, title: String(title).trim(), arguments: Array.isArray(args) ? args : [args] };
+      item.show();
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => { try { item.hide(); } catch (e) { /* closed */ } }, Math.max(1000, Number(ms) || ALSO_MS));
+      if (timer && typeof timer.unref === 'function') timer.unref();
+      return item;
+    } catch (e) { return null; }
+  }
+  function hide() { if (timer) clearTimeout(timer); timer = null; try { if (item) item.hide(); } catch (e) { /* closed */ } }
+  function dispose() { hide(); try { if (item) item.dispose(); } catch (e) { /* closed */ } item = null; }
+  return { show, hide, dispose, get item() { return item; } };
+}
+
 module.exports = {
   DEFAULT_TRIES, CLOSED_KEY, triesLabel, remainingTries, renderToolbarRow, bindToolbarRow, isClosed, explorerMenus,
   TRIED_ON_KEY, fileNameOf, renderUsedLine, USED_CSS, statusText, valueLine, triedOn, createUsedTracker,
   PRO_MARK, LOCK_MARK, MARK_CSS, triedOut, pickItem,
+  ALSO_MS, alsoText, paletteTitle, createAlsoStatus, // REACH2
 };

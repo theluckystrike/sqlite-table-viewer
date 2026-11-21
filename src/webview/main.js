@@ -742,6 +742,13 @@ body.addEventListener('contextmenu', e => {
   if (S.pro.visible && f.parentOf && !hit.gutter) items.push([`Open parent row in ${f.parentOf}`, () => fkGo('parent')]);
   if (S.pro.visible && f.referenced) items.push(['Rows that point here…', () => fkGo('children')]);
   if (S.nav) items.push(['Back', () => vscode.postMessage({ type: 'fkBack' })]);
+  // REACH2: the right-click menu of a cell or a selection also has Copy (free, as Ctrl+C) and the two Pro tools that work
+  // on the open table and its selected rows. They run the same commands as the Pro tools row (1 free try, then the panel).
+  if (S.pro.visible && !hit.gutter) {
+    items.unshift(['Copy', () => copy('tsv', false)]);
+    items.push(['Batch Edit a Column (Pro)', () => vscode.postMessage({ type: 'proTool', id: 'batchEdit' })]);
+    items.push(['Export as a SQL Script (Pro)', () => vscode.postMessage({ type: 'proTool', id: 'sqlScript' })]);
+  }
   if (!items.length) return;
   e.preventDefault();
   ctxMenu.textContent = '';

@@ -91,7 +91,7 @@ const mk = (f, extra = {}) => IDX.createLicense({
 const refOf = (u) => new URL(u).searchParams.get('client_reference_id');
 
 test('OFFER module version and exports', () => {
-  assert.equal(IDX.MODULE_VERSION, '2026-11-20.conv8b'); // SPON1
+  assert.equal(IDX.MODULE_VERSION, '2026-11-21.reach2'); // SPON1
   assert.equal(IDX.VALUE_LINE, 'One key turns on Pro in every Zovo extension, for life. USD 19 once.');
   assert.equal(IDX.SELLER_LINE, 'The card page shows BeLikeNative, our payments account.');
   assert.equal(IDX.ACTIVATE_ERROR, 'This link has no valid Zovo Pro key. Use Copy key on the license page.');
@@ -233,7 +233,7 @@ test('Pro panel: value line first, the tries of the clicked tool, N of 1 used fo
     'You used the free try of Checksums on this computer.\nComputes hashes.',
     'Other Pro tools in Hex Viewer:\nEntropy and Byte Histogram: 1 of 1 free try used\nExtract Strings: 0 of 1 free try used',
     'Free features stay free. USD 19 once funds the Pro tools.',
-    'VS Code will ask to open license.zovo.one, our Stripe checkout. Choose Open.\nThe card page shows BeLikeNative, our payments account.',
+    'Pay once. Key works offline, no account. 14-day refund.\nVS Code will ask to open license.zovo.one, our Stripe checkout. Choose Open.\nThe card page shows BeLikeNative, our payments account.', // REACH2
   ].join('\n\n'));
   assert.deepEqual(buttons, ['Pay USD 19 by card', 'Pay with GitHub Sponsors (USD 19 once)', 'See details', 'Pay with PayPal', 'Enter a key', 'Not now (tell us why)'] /* CONV8: card first */);
   assert.doesNotMatch(detail, /\b(22|79|86)\b/, 'no count of extensions');

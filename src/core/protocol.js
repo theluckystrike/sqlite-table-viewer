@@ -21,6 +21,8 @@ function validateWebviewMessage(m) {
   switch (m.type) {
     case 'ready': case 'openSettings': case 'objects': case 'reload': case 'proTools':
       return { type: m.type };
+    case 'proTool': // REACH2: a Pro tool from the cell right-click menu
+      return m.id === 'batchEdit' || m.id === 'sqlScript' ? { type: 'proTool', id: m.id } : null;
     case 'setAutoReload':
       return typeof m.on === 'boolean' ? { type: 'setAutoReload', on: m.on } : null;
     case 'openTable': case 'count': case 'schema':

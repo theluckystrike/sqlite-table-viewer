@@ -113,3 +113,41 @@ test('CONV3 used tracker: a drop in tries left gives one note with the file; the
   t3.base();
   assert.equal(t3.check('a'), null);
 });
+
+// REACH2 (21 Nov 2026): the "Also:" line, the palette title and the quiet status item for text-editor listings
+test('REACH2 alsoText and paletteTitle', () => {
+  assert.equal(reach.alsoText('Export selection'), 'Also: Export selection (1 free try)');
+  assert.equal(reach.alsoText('Export selection', 1), 'Also: Export selection (1 free try)');
+  assert.equal(reach.alsoText('Export selection', 0), 'Also: Export selection (Pro)');
+  assert.equal(reach.alsoText(''), '');
+  assert.equal(reach.paletteTitle('Batch convert'), 'Batch convert (Pro, 1 free try)');
+  assert.equal(reach.paletteTitle(' '), '');
+});
+
+test('REACH2 createAlsoStatus: one item, the tool command, hidden after the time; no message, no popup', async () => {
+  const items = [];
+  const shown = [];
+  const vscode = {
+    StatusBarAlignment: { Left: 1, Right: 2 },
+    window: {
+      createStatusBarItem: (id, align, prio) => { const it = { id, align, prio, shown: false, show() { this.shown = true; }, hide() { this.shown = false; }, dispose() { this.disposed = true; } }; items.push(it); return it; },
+      showInformationMessage: async (m) => { shown.push(m); },
+    },
+  };
+  const a = reach.createAlsoStatus(vscode);
+  assert.equal(a.show({ title: 'Sanitizer report' }), null, 'no command, no item');
+  const it = a.show({ title: 'Sanitizer report', command: 'runCpp.sanitize', args: { surface: 'also' }, ms: 1000 });
+  assert.equal(items.length, 1);
+  assert.equal(it.text, '$(tools) Also: Sanitizer report (1 free try)');
+  assert.deepEqual(it.command, { command: 'runCpp.sanitize', title: 'Sanitizer report', arguments: [{ surface: 'also' }] });
+  assert.equal(it.shown, true);
+  a.show({ title: 'Sanitizer report', left: 0, command: 'runCpp.sanitize', ms: 1000 });
+  assert.equal(items.length, 1, 'the same item');
+  assert.equal(it.text, '$(tools) Also: Sanitizer report (Pro)');
+  assert.equal(it.command, 'runCpp.sanitize');
+  await new Promise((r) => setTimeout(r, 1100));
+  assert.equal(it.shown, false, 'hidden after the time');
+  a.dispose();
+  assert.equal(it.disposed, true);
+  assert.deepEqual(shown, []);
+});

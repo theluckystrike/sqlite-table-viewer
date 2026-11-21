@@ -581,3 +581,102 @@ test('rating: no network module and no telemetry in rate.js', () => {
   assert.ok(!/require\((['"])(https?|net|tls|dgram|child_process)\1\)/.test(src));
   assert.ok(!/fetch\(|XMLHttpRequest|telemetry\./i.test(src.replace(/\/\/.*$/gm, '')));
 });
+
+// ---- REACH2 (21 Nov 2026, sprint v10): policy 'reach2' (once, 3 good files on 2 different days) and never after a Pro panel
+const makeR = (f, extra = {}) => R.createRatingPrompt({ vscode: f.vscode, context: f.context, extensionId: 'zovo.x', section: 'x', name: 'X Viewer', now: () => f.clock.t, delayMs: 0, policy: 'reach2', ...extra });
+
+test('REACH2 policy numbers; v2.3 stays the default', () => {
+  assert.deepEqual(R.POLICIES.reach2, { minFiles: 3, minDays: 2, maxAsks: 1 });
+  assert.deepEqual(R.POLICIES['v2.3'], { minFiles: 2, minDays: 1, maxAsks: 2 });
+  assert.equal(R.policyOf(undefined), R.POLICIES['v2.3']);
+  assert.equal(R.policyOf('reach2'), R.POLICIES.reach2);
+  assert.equal(R.PRO_PANEL_KEY, 'zovo.proPanel');
+  assert.equal(R.PANEL_QUIET_MS, DAY);
+  assert.equal(R.RULES, '2.3');
+});
+
+test('REACH2 decide: 3 good files on 2 different days ask; 3 on one day or 2 on 2 days do not', () => {
+  const e = (now, o = {}) => env({ now, windowAgeMs: 10 * MIN, policy: 'reach2', ...o });
+  // 3 files on one day, hours apart
+  let s = opens(1, at(3, 9));
+  s = opens(1, at(3, 12), s);
+  s = opens(1, at(3, 15), s);
+  assert.equal(R.decide(s, e(at(3, 15))), false, 'one day');
+  assert.equal(R.decide(s, e(at(3, 15), { policy: undefined })), true, 'v2.3 would ask');
+  // 2 files on 2 days
+  let t = opens(1, at(3, 9));
+  t = opens(1, at(4, 9), t);
+  assert.equal(R.decide(t, e(at(4, 9))), false, '2 files');
+  // the 3rd file on the 2nd day asks
+  t = opens(1, at(4, 10), t);
+  assert.deepEqual(t.useDays, ['2026-11-03', '2026-11-04']);
+  assert.equal(R.decide(t, e(at(4, 10))), true, '3 files, 2 days');
+  // once: after the ask is shown, never again, whatever the answer
+  for (const a of [R.LATER, undefined, 'shown']) {
+    let u = R.recordAnswer(t, 'shown', at(4, 10));
+    if (a !== 'shown') u = R.recordAnswer(u, a, at(4, 10));
+    u = opens(3, at(20, 10), u);
+    assert.equal(R.decide(u, e(at(20, 10))), false, `once (${a})`);
+  }
+});
+
+test('REACH2 decide: never within 24 hours after a Pro panel (every policy)', () => {
+  let s = opens(1, at(3, 9));
+  s = opens(1, at(4, 9), s);
+  s = opens(1, at(4, 10), s);
+  for (const policy of ['reach2', undefined]) {
+    const e = (now, panel) => env({ now, windowAgeMs: 10 * MIN, policy, lastPanelAt: panel });
+    assert.equal(R.decide(s, e(at(4, 10), at(4, 9, 59))), false, `panel a minute ago (${policy})`);
+    assert.equal(R.decide(s, e(at(4, 10), at(3, 10, 1))), false, `panel 23 h 59 min ago (${policy})`);
+    assert.equal(R.decide(s, e(at(4, 10), at(3, 10))), true, `panel 24 h ago (${policy})`);
+    assert.equal(R.decide(s, e(at(4, 10), 0)), true, `no panel (${policy})`);
+  }
+});
+
+test('REACH2 a v2.3 state gets its days from its session starts', () => {
+  const s = R.normalize({ rules: '2.3', count: 2, sessions: [at(3, 9), at(4, 9)], asks: 0, nextAskAt: 0, lastErrorAt: 0, done: false });
+  assert.deepEqual(s.useDays, ['2026-11-03', '2026-11-04']);
+  assert.deepEqual(R.normalize(null).useDays, []);
+  const many = R.normalize({ useDays: ['2026-11-01', '2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06', '2026-11-07', '2026-11-08', '2026-11-09', 'x'] });
+  assert.equal(many.useDays.length, R.MAX_DAYS);
+  assert.equal(many.useDays[0], '2026-11-02');
+});
+
+test('REACH2 wiring: asks once at the 3rd good file on the 2nd day; no ask after a Pro panel; proPanel() blocks too', async () => {
+  // day 1: 2 files
+  const f = fake({ answer: undefined });
+  f.clock.t = at(3, 9);
+  let p = makeR(f);
+  await p.success(fileUri('/w/a.docx'));
+  f.clock.t = at(3, 10);
+  await p.success(fileUri('/w/b.docx'));
+  assert.equal(f.calls.shown.length, 0, 'day 1');
+  // day 2, a new window: the 3rd file 3 minutes in asks
+  f.clock.t = at(4, 9);
+  p = makeR(f);
+  await p.success(fileUri('/w/c.docx'));
+  assert.equal(f.calls.shown.length, 0, 'not in the first 2 minutes');
+  f.clock.t = at(4, 9, 3);
+  await p.success(fileUri('/w/d.docx'));
+  assert.equal(f.calls.shown.length, 1, 'asks at day 2');
+  // no answer: once means once
+  for (const d of [5, 12, 30]) { f.clock.t = at(d, 9); p = makeR(f); await p.success(fileUri('/w/e.docx')); f.clock.t = at(d, 9, 5); await p.success(fileUri('/w/f.docx')); }
+  assert.equal(f.calls.shown.length, 1, 'once');
+  // the same files with a Pro panel (license module 2026-11-21.reach2 writes zovo.proPanel) 1 hour before: no ask
+  const g = fake({ answer: R.RATE });
+  g.clock.t = at(3, 9); let q = makeR(g); await q.success(fileUri('/w/a.docx')); g.clock.t = at(3, 10); await q.success(fileUri('/w/b.docx'));
+  g.data.set(R.PRO_PANEL_KEY, { at: at(4, 8) });
+  g.clock.t = at(4, 9); q = makeR(g); await q.success(fileUri('/w/c.docx')); g.clock.t = at(4, 9, 3); await q.success(fileUri('/w/d.docx'));
+  assert.equal(g.calls.shown.length, 0, 'a Pro panel 1 hour before');
+  // 25 hours after the panel, a new window: asks
+  g.clock.t = at(5, 9, 1); q = makeR(g); await q.success(fileUri('/w/g.docx')); g.clock.t = at(5, 9, 4); await q.success(fileUri('/w/h.docx'));
+  assert.equal(g.calls.shown.length, 1, '25 hours after the panel');
+  // proPanel() (a product's own panel) in this window blocks the ask too
+  const h = fake({ answer: R.RATE });
+  h.clock.t = at(3, 9); let r = makeR(h); await r.success(fileUri('/w/a.docx')); h.clock.t = at(3, 10); await r.success(fileUri('/w/b.docx'));
+  h.clock.t = at(4, 9); r = makeR(h); await r.success(fileUri('/w/c.docx'));
+  r.proPanel();
+  h.clock.t = at(4, 9, 3); await r.success(fileUri('/w/d.docx'));
+  assert.equal(h.calls.shown.length, 0, 'proPanel() in this window');
+  assert.equal(r.policy, 'reach2');
+});

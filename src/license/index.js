@@ -160,7 +160,7 @@ const PRICE = { one: 19, team: 59, seats: 5 };
 // The public issue form where a PayPal buyer sends the transaction id (owner watches it; the key goes by email).
 const KEY_REQUEST_URL = 'https://github.com/theluckystrike/zovo-plugin-factory/issues/new?template=zovo-pro-key.yml';
 const RETURN_MS = 2 * 60 * 60 * 1000;
-const MODULE_VERSION = '2026-11-20.conv8b'; // TRIAL2-TRIAL CONV8-BADGE CONV8FIX
+const MODULE_VERSION = '2026-11-21.reach2'; // TRIAL2-TRIAL CONV8-BADGE CONV8FIX
 
 // TRIAL2 (wave18, 19 Nov 2026, owner 19 Nov 15:10 "scale what works"): the 7-day trial of TRIAL1 (Hex Viewer 0.3.21)
 //   in the shared module, for every listing that uses it. The first card sale came from the Hex trial panel.
@@ -425,6 +425,12 @@ const REF_RE = /^[A-Za-z0-9_-]{1,199}$/;
 // OFFER (WHY1 copy section B). No count of extensions: "every Zovo extension".
 const VALUE_LINE = `One key turns on Pro in every Zovo extension, for life. USD ${PRICE.one} once.`;
 const SELLER_LINE = 'The card page shows BeLikeNative, our payments account.';
+// REACH2: the trust line of the 3 Pro panels. The refund part only while /buy shows the 14-day refund line (F 21 Nov).
+const TRUST_BASE = 'Pay once. Key works offline, no account.';
+const TRUST_REFUND = '14-day refund.';
+const TRUST_LINE = `${TRUST_BASE} ${TRUST_REFUND}`;
+// REACH2: the time of the last Pro panel (globalState). The rating module reads it: no rating ask after a Pro panel.
+const PRO_PANEL_KEY = 'zovo.proPanel';
 const NOT_NOW_LABEL = 'Not now (tell us why)';
 // TRIES1 (15 Nov, owner decision 09:40): 1 free try per Pro tool (was 3). config.js pro_info.triesMax overrides it
 // for a listing that still counts more.
@@ -709,6 +715,7 @@ function createLicense(o) {
   const cfg = loadConfig();
   const pick1 = (opt, key) => (opt !== undefined ? str(opt) : str(cfg[key]));
   const refundDays = pick1(o.refundDays, 'refund_days');
+  const trustLine = (o.trustRefund === false || cfg.trust_refund === false) ? TRUST_BASE : TRUST_LINE; // REACH2
   const gumroadPro = pick1(o.gumroadPro, 'gumroad_pro');
   const gumroadUrl = pick1(o.gumroadUrl, 'gumroad_pro_url');
   const cardBuyRaw = pick1(o.cardBuyUrl, 'card_buy_url');
@@ -754,6 +761,17 @@ function createLicense(o) {
     let v = null;
     try { v = context && context.globalState && typeof context.globalState.get === 'function' ? context.globalState.get(CARD_CLICK_KEY) : null; } catch (e) { v = null; }
     return !!(v && typeof v === 'object' && Number.isFinite(v.at));
+  }
+  // REACH2: a Pro panel showed now (session copy + globalState, not awaited). Products call api.notePanel() for their own panels.
+  let panelMem = 0;
+  function notePanel() {
+    panelMem = Date.now();
+    try { if (context && context.globalState && typeof context.globalState.update === 'function') Promise.resolve(context.globalState.update(PRO_PANEL_KEY, { at: panelMem })).catch(() => {}); } catch (e) { /* the session copy still holds it */ }
+  }
+  function lastPanelAt() {
+    let v = null;
+    try { v = context && context.globalState && typeof context.globalState.get === 'function' ? context.globalState.get(PRO_PANEL_KEY) : null; } catch (e) { v = null; }
+    return Math.max(panelMem, v && Number.isFinite(v.at) ? v.at : 0);
   }
   function noteCardClick() {
     cardMem = { at: Date.now() };
@@ -1231,6 +1249,7 @@ function createLicense(o) {
     const mine = zovoTools(vscode, selfId).filter((t) => t.proPrefix).map((t) => t.name);
     if (mine.length) parts.push(`${label} also turns on Pro tools in the Zovo extensions you already have: ${namesList(mine)}.`);
     const tail = [];
+    if (cardBuyUrl && full) tail.push(trustLine); // REACH2
     if (cardBuyUrl && trustHint(cardBuyUrl)) tail.push(trustHint(cardBuyUrl)); // CARD2
     if (cardBuyUrl && full) tail.push(SELLER_LINE); // OFFER: last, right above the buttons
     if (tail.length) parts.push(tail.join('\n'));
@@ -1248,7 +1267,8 @@ function createLicense(o) {
     if (gh && sponsorsOffered()) btns.push(PANEL_SPONSORS_LABEL); // CONV8FIX: not after a card click
     if (cardBuyUrl && WORKER_BUY_RE.test(cardBuyUrl)) btns.push(SEE_PRO_LABEL);
     btns.push(ENTER_KEY_LABEL);
-    const pick = await info(TRIAL_ENDED_LINE, { modal: true, detail: trial.endedDetail(feature) }, ...btns);
+    notePanel(); // REACH2
+    const pick = await info(TRIAL_ENDED_LINE, { modal: true, detail: `${trial.endedDetail(feature)}\n\n${trustLine}` }, ...btns);
     if (!pick) return false;
     if (pick === PANEL_SPONSORS_LABEL) { await openArmed(cardRef(gh, TRIAL_TAG_END), sponsorsRail() ? 'sponsors' : ''); return false; }
     if (pick === PANEL_CARD_LABEL) { noteCardClick(); await openArmed(cardRef(pay, TRIAL_TAG_END), 'card'); return false; }
@@ -1277,7 +1297,7 @@ function createLicense(o) {
     parts.push(trial.makerLine());
     const mine = zovoTools(vscode, selfId).filter((t) => t.proPrefix).map((t) => t.name);
     if (mine.length) parts.push(`${label} also turns on Pro tools in the Zovo extensions you already have: ${namesList(mine)}.`);
-    const tail = [];
+    const tail = [trustLine]; // REACH2
     if (trustHint(cardBuyUrl)) tail.push(trustHint(cardBuyUrl));
     tail.push(SELLER_LINE);
     parts.push(tail.join('\n'));
@@ -1293,6 +1313,7 @@ function createLicense(o) {
     const btns = offer ? [TRIAL_LABEL, ...buttons()] : buttons();
     const renew = keyRail.renewUrl();
     if (renew) btns.push('Renew page');
+    notePanel(); // REACH2
     const pick = await info(badgeTitle(), { modal: true, detail: badgeDetail(offer) }, ...btns);
     if (!pick) return false;
     if (pick === TRIAL_LABEL) {
@@ -1334,6 +1355,7 @@ function createLicense(o) {
     const renew = keyRail.renewUrl();
     if (renew) btns.push('Renew page');
     const pdetail = panelDetail(feature, detail);
+    notePanel(); // REACH2
     const pick = await info(`${feature} is part of ${label}.`, { modal: true, detail: offer ? `${trial.offerLine()}\n\n${pdetail}` : pdetail }, ...btns);
     if (!pick) return false;
     if (pick === TRIAL_LABEL) { await trial.start(); last = null; changed(); return isPro(); } // TRIAL2: the tool runs now; the listeners always hear it
@@ -1446,6 +1468,7 @@ function createLicense(o) {
     sendTransactionId,
     requirePro,
     badgePanel, // CONV8
+    notePanel, lastPanelAt, trustLine: () => trustLine, // REACH2
     isPaid: paidPro, // TRIAL2: a key or a sponsorship, without the trial
     trial: { status: () => trial.status(), enabled: () => trial.enabled(), offerable: () => trial.offerable(), item: () => trial.item, start: async () => { const r = await trial.start(); last = null; changed(); return r; } }, // TRIAL2
     panelDetail,
@@ -1485,4 +1508,5 @@ module.exports = {
   PANEL_CARD_LABEL, MAKER_LINE, OPENS_KEY, opensLine, payUrlOf,
   BADGE_SURFACES, // CONV8
   CARD_CLICK_KEY, // CONV8FIX
+  TRUST_LINE, TRUST_BASE, TRUST_REFUND, PRO_PANEL_KEY, // REACH2
 };

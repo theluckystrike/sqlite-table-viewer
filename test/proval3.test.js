@@ -513,12 +513,13 @@ test('wiring: TOOLS, Pro tools row, Zovo Pro tab, palette commands with (Pro) an
     assert.ok(config.pro_info.tools.some(t => t.id === id && t.title && t.line), `${id} in the Zovo Pro tab`);
   }
   assert.equal(config.pro_info.triesKey, TRIES_KEY);
-  assert.equal(pkg.version, '0.4.17'); // PRO7B (was 0.4.15); CONV6 (was 0.4.12); BIZ1 (was 0.4.11); CONV4 (was 0.4.10)
+  assert.equal(pkg.version, '0.4.18'); // REACH2 (was 0.4.17) // PRO7B (was 0.4.15); CONV6 (was 0.4.12); BIZ1 (was 0.4.11); CONV4 (was 0.4.10)
   const cmds = new Map(pkg.contributes.commands.map(c => [c.command, c]));
   const pal = pkg.contributes.menus.commandPalette;
   for (const id of ['sqliteTableViewer.sqlFile.runStatement', 'sqliteTableViewer.sqlFile.runFile', 'sqliteTableViewer.followForeignKeys']) {
-    assert.match(cmds.get(id).title, /\(Pro\)$/, id);
-    assert.ok(pal.some(m => m.command === id && m.when === 'sqliteTableViewer.proVisible'), id);
+    assert.match(cmds.get(id).title, /\(Pro(, 1 free try)?\)$/, id); // REACH2: the tool's palette entries say "(Pro, 1 free try)"
+    // REACH2: Run SQL Statement shows in the palette only in a .sql editor (one palette entry per tool elsewhere)
+    assert.ok(pal.some(m => m.command === id && m.when === (id.endsWith('runStatement') ? 'editorLangId == sql && ' : '') + 'sqliteTableViewer.proVisible'), id);
   }
   for (const id of ['sqliteTableViewer.zovoPro.sqlFiles', 'sqliteTableViewer.zovoPro.fkNav', 'sqliteTableViewer.runSqlFileOnDatabase']) assert.ok(pal.some(m => m.command === id && m.when === 'false'), id);
   assert.equal(cmds.get('sqliteTableViewer.zovoPro.sqlFiles').title, 'Zovo Pro: Run .sql Files on the Database');

@@ -43,7 +43,7 @@ const mk = (f, extra = {}) => IDX.createLicense({
 });
 
 test('SPON1 module version, label, same price', () => {
-  assert.equal(IDX.MODULE_VERSION, '2026-11-20.conv8b');
+  assert.equal(IDX.MODULE_VERSION, '2026-11-21.reach2');
   assert.equal(IDX.PANEL_SPONSORS_LABEL, 'Pay with GitHub Sponsors (USD 19 once)');
   assert.deepEqual(IDX.PRICE, { one: 19, team: 59, seats: 5 });
   assert.equal(IDX.SPONSORS_ONE_TIME, 'https://github.com/sponsors/theluckystrike/sponsorships?tier_id=679878');

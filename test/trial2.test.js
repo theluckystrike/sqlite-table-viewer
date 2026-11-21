@@ -61,7 +61,7 @@ const day = (d) => ({ ZOVO_TRIAL_TODAY: d });
 const TAG = (tag) => new RegExp(`client_reference_id=[0-9a-f-]{36}_${tag}_hex(&|$)`);
 
 test('TRIAL2 module version, labels, prices unchanged', () => {
-  assert.match(IDX.MODULE_VERSION, /^2026-11-20\.conv8b(-conv3)?$/);
+  assert.match(IDX.MODULE_VERSION, /^2026-11-2[01]\.(conv8b|reach2)(-conv3)?$/);
   assert.equal(IDX.TRIAL_LABEL, 'Try all Pro tools for 7 days, free, no card');
   assert.equal(IDX.TRIAL_ENDED_LINE, 'Your trial ended. USD 19 once keeps every Pro tool.');
   assert.equal(IDX.TRIAL_DAYS, 7);

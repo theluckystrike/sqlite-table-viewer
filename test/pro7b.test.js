@@ -405,7 +405,7 @@ test('wiring: TOOLS, Pro tools row, Zovo Pro tab, palette command with (Pro), me
   assert.ok(ROW.some(t => t.id === 'batchEdit' && t.view === 'sqliteTableViewer.batchEdit' && t.menu === false));
   assert.ok(config.pro_info.tools.some(t => t.id === 'batchEdit' && t.title && t.line));
   const cmds = new Map(pkg.contributes.commands.map(c => [c.command, c]));
-  assert.match(cmds.get('sqliteTableViewer.batchEdit').title, /\(Pro\)$/);
+  assert.match(cmds.get('sqliteTableViewer.batchEdit').title, /\(Pro, 1 free try\)$/); // REACH2 palette title
   assert.equal(cmds.get('sqliteTableViewer.zovoPro.batchEdit').title, 'Zovo Pro: Batch Edit a Column');
   const pal = pkg.contributes.menus.commandPalette;
   assert.ok(pal.some(m => m.command === 'sqliteTableViewer.batchEdit' && m.when === 'sqliteTableViewer.proVisible'));
@@ -440,5 +440,5 @@ test('wiring: README and CHANGELOG name the tool; the free list still has editin
   assert.match(readme, /The SQL tab in the viewer stays free/);
   const ch = fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8');
   assert.match(ch, /^## 0\.4\.16[\s\S]*Batch edit a column/m);
-  assert.equal(pkg.version, '0.4.17');
+  assert.equal(pkg.version, '0.4.18'); // REACH2 (was 0.4.17)
 });
