@@ -142,7 +142,7 @@
       },
       {
         "command": "sqliteTableViewer.sqlFile.runStatement",
-        "title": "Run SQL Statement on a SQLite Database (Pro)",
+        "title": "Run SQL Statement on a SQLite Database (Pro, 1 free try)",
         "icon": "$(play)"
       },
       {
@@ -157,7 +157,7 @@
       },
       {
         "command": "sqliteTableViewer.runSqlFileOnDatabase",
-        "title": "Run a .sql File on a SQLite Database (Pro)…"
+        "title": "Run a .sql File on a SQLite Database (Pro, 1 free try)…"
       },
       {
         "command": "sqliteTableViewer.followForeignKeys",

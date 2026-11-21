@@ -229,7 +229,7 @@ function createSqlFiles({ vscode, context, pro, tabs }) {
     const tab = isUri ? tabs.forUri(arg) : tabs.active();
     const db = isUri ? arg : tab && tab.uri;
     if (!(await pro.allow(TOOL))) return false;
-    if (!db) { vscode.window.showInformationMessage('Open a database in SQLite Editor first, or use "Run SQL File on a SQLite Database (Pro)" in a .sql file.'); return false; }
+    if (!db) { vscode.window.showInformationMessage('Open a database in SQLite Editor first, or use "Run SQL File on a SQLite Database (Pro, 1 free try)" in a .sql file.'); return false; }
     const dir = db.scheme === 'file' ? vscode.Uri.file(path.dirname(db.fsPath)) : undefined;
     const picked = await vscode.window.showOpenDialog({ title: `Pick a .sql file to run on ${base(db)}`, openLabel: 'Run on this database', canSelectMany: false, defaultUri: dir, filters: { SQL: ['sql'], 'All files': ['*'] } });
     const file = picked && picked[0];
