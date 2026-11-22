@@ -7,18 +7,25 @@
 - "Run SQL Statement on a SQLite Database" shows in the Command Palette only while a .sql file is open. It stays in the editor's right-click menu and above each statement.
 - The Zovo Pro window and this README say: "Pay once. Key works offline, no account. 14-day refund." The seller is Zovo.
 - The rating question shows one time at most, after 3 files opened on 2 different days, and never after the Zovo Pro window.
-- No price change. Free features stay free. Nothing shows when a file opens.
+
+No price change. Free features stay free. Nothing shows when a file opens.
 
 ## 0.4.17 (2026-11-21)
+
+### Export as a SQL script
 
 - New Pro tool: Export as a SQL script. It writes the whole database, or one table, as one SQL script: the schema and every row. Run the script on an empty SQLite database to get the same tables and rows.
 - It can also write the rows of the open table as statements: INSERT, upsert (`INSERT ... ON CONFLICT DO UPDATE`), UPDATE or DELETE by primary key. Pick the selected rows, or every row that the filter and the search show.
 - The script opens in a new SQL tab. Nothing is written to a file until you save it. You can also save it as a .sql file. If the file is there already, a backup copy is made first. The database is only read.
 - Start it from the DB tools list, the Pro tools row, "Table tools" while editing, a right-click on a database file in the Explorer, or the Command Palette. It has 1 free try. After that, a click on it opens the Zovo Pro window.
+
+### Zovo Pro window
+
 - Changed: the Zovo Pro links ("Get Zovo Pro" and "Zovo Pro, USD 19") now open the Zovo Pro window in VS Code. Before, they opened a web page. The window opens only when you click a link.
 - Changed: in the Zovo Pro window, "Pay USD 19 by card" is now before "Pay with GitHub Sponsors". Until you start a trial, the 7-day trial button stays first. After you click "Pay USD 19 by card", the window no longer shows the GitHub Sponsors button. This stops a second payment for the same key.
 - Fixed: a vscode:// license link with no valid key now shows one error message. Before, nothing happened.
-- The free "Copy as SQL INSERT", the free export of the rows in view, editing and Save stay free. No price change. Nothing shows when a file opens.
+
+The free "Copy as SQL INSERT", the free export of the rows in view, editing and Save stay free. No price change. Nothing shows when a file opens.
 
 ## 0.4.16 (2026-11-20)
 
@@ -27,7 +34,8 @@
 - The batch edit is one change in the pending list. Undo takes it back. Nothing is written to the file before you click Save. Save makes a backup copy first, as before.
 - Start it from "Table tools" in the edit bar, the Pro tools row, the DB tools list or the Command Palette. It has 1 free try. After that, a click on it opens the Zovo Pro window.
 - Fix: "Enable editing and run" in a .sql file run (Pro) now turns on editing and runs the statements. Before, it stopped and ran nothing.
-- Editing cells, Save, the SQL tab, find and replace and CSV import stay free. No price change. Nothing shows when a file opens.
+
+Editing cells, Save, the SQL tab, find and replace and CSV import stay free. No price change. Nothing shows when a file opens.
 
 ## 0.4.15 (2026-11-19)
 
@@ -88,7 +96,8 @@
 - Its "Pay by card (USD 19)" button now opens the Zovo Pro page on license.zovo.one at once. "Get Zovo Pro" elsewhere still opens the Zovo Pro tab first; its "Pay by card" button now sits right under the price.
 - New button in that window only: "Not now (tell us why)". It opens a page where you can pick a reason in one click. Cancel still just closes the window.
 - The Zovo Pro page opens in your VS Code display language when it has that language.
-- Prices and free features are unchanged. Nothing new shows on open.
+
+Prices and free features are unchanged. Nothing new shows on open.
 
 ## 0.4.6 (2026-11-13)
 
@@ -116,45 +125,68 @@
 
 ## 0.4.1 (2026-11-10)
 
+### Links to other Zovo extensions
+
 - "More free viewers" now starts with the Zovo extensions most related to this one. Picking one opens its Marketplace page, where you choose to install it.
 - The README has a "Support Zovo" section with GitHub Sponsors and the developer's GitHub profile, and "More tools by Zovo" lists related extensions.
 - The walkthrough ends with a step that links free Zovo extensions for the files that often come with this one. A link opens the extension page; nothing installs on its own.
 - The footer reads "Rate · More free viewers · Zovo Pro, USD 19 · PayPal · Hide". "Zovo Pro, USD 19" and the Marketplace Sponsor button open the Zovo Pro tier; "PayPal" opens the PayPal steps with the amount.
+
+### Zovo Pro
+
 - Zovo Pro buy path: the Pro message names the other Pro tools in SQLite Editor and the number of Zovo extensions Pro covers, with 4 buttons: Get Zovo Pro (USD 19), Pay with PayPal, I already paid, Cancel. "I already paid" turns Pro on with GitHub Sponsors or a license key.
-- Turn Zovo Pro on once per computer: the other Zovo extensions you have pick it up from `~/.zovo/pro.json`, with no second sign-in or paste. After an unlock you get one offer to turn it on in your other Zovo tools; "Not now" is final.
+- Turn Zovo Pro on once per computer: the other Zovo extensions you have pick it up from `~/.zovo/pro.json`, with no second sign-in or paste. After you activate Pro, you get one offer to turn it on in your other Zovo tools; "Not now" is final.
 - "Support the developer" lists Zovo Pro first. Every Pro link opens the USD 19 Zovo Pro tier on GitHub Sponsors, not the general Sponsors page.
 - The 5 Zovo Pro commands share one "Zovo Pro" group in the Command Palette, with the same names in every Zovo extension.
 - The Pro tools have names that start with the tool and end in "(Pro)" (for example "Compare SQLite Databases (Pro)"), so typing "Pro" in the Command Palette finds them.
-- Nothing that was free changed. No popup on open.
+
+Nothing that was free changed. No popup on open.
 
 ## 0.4.0 (2026-11-10)
 
-- 0.3.0 was never published on its own. 0.4.0 has everything listed under 0.3.0 below: editing, safe Save, CSV import and SQL export.
+0.3.0 was never published on its own. 0.4.0 has everything listed under 0.3.0 below: editing, safe Save, CSV import and SQL export.
+
+### Zovo Pro
+
 - Optional Zovo Pro (USD 19 once, all Zovo extensions) with three new tools, each with 3 free tries on every computer. A try counts only when the tool wrote its files.
   - Compare with another database: schema and rows, matched by primary key or rowid. Writes a Markdown report and a SQL script that makes the second database match the first. The script is opened, never run.
   - ER diagram and schema document: SVG and Mermaid diagram of the tables and foreign keys, and a Markdown document of every table.
   - Export all tables: one Excel workbook with a sheet per table, or one CSV file per table.
-- Everything that is free stays free, including the table tools (add, rename and drop columns, rename a table, find and replace) and the CSV column transforms.
-- A "DB tools" button with a small PRO badge in the editor toolbar, and the same tools in the Command Palette and the Explorer menu of a database file. Nothing about Pro shows when a database opens. The setting `sqliteTableViewer.showProFeatures` (default `true`) hides them.
-- New setting `sqliteTableViewer.compareMaxStatements` (1,000,000).
+- A "DB tools" button with a small PRO badge in the editor toolbar, and the same tools in the Command Palette and the Explorer menu of a database file. Nothing about Pro shows when a database opens. The setting `sqliteTableViewer.showProFeatures` (default `true`) hides them. New setting `sqliteTableViewer.compareMaxStatements` (1,000,000).
+
+### Rating and related extensions
+
 - In Cursor, Windsurf, VSCodium and other editors that install from Open VSX, "Rate" opens the Open VSX review page. VS Code still opens the Marketplace page. The rating question also comes to people who keep one window open for days.
 - "More free viewers" now starts with the Zovo extensions most related to this one. The README lists them under "More tools by Zovo".
 
+Everything that is free stays free, including the table tools (add, rename and drop columns, rename a table, find and replace) and the CSV column transforms.
+
 ## 0.3.0 (2026-11-09, not published, shipped in 0.4.0)
 
-- Support links: PayPal next to GitHub Sponsors. "More free viewers" lists the XLSX viewer and the Spreadsheet Editor first.
-- Editing. A database still opens read-only. Click "Enable editing" to change it. Before that it tells you when another program has the file open, when the `-wal` file holds transactions that are not in the main file yet, or when a `-journal` shows a write in progress.
+### Editing
+
+- A database still opens read-only. Click "Enable editing" to change it. Before that it tells you when another program has the file open, when the `-wal` file holds transactions that are not in the main file yet, or when a `-journal` shows a write in progress.
 - Change cells in place (double-click, Enter, F2 or just type). Values are stored by the column type: INTEGER, REAL, TEXT, NULL, or a BLOB from hex or from a file. Delete sets a cell to NULL.
 - Insert, duplicate and delete rows. INSERT, UPDATE, DELETE, CREATE and ALTER run in the SQL box.
 - Every change waits in a pending list that shows the SQL, with Undo and Discard. A CHECK, NOT NULL, UNIQUE or foreign key error refuses only that change.
+- Table tools: add, rename and drop columns, rename a table, and find and replace in a column. All staged with Undo.
+
+### Save
+
 - Save (Ctrl+S or Cmd+S) checks foreign keys and `quick_check`, makes a backup copy (`name.db.YYYYMMDD-HHMMSS.bak` next to the file, or in `~/.zovo-sqlite-backups`), writes the new file to a temp file, flushes it to disk and swaps it in with a rename. A file that changed on disk since you opened it is never overwritten, and your changes stay.
 - "Checkpoint and reload" for a database whose `-wal` file has transactions in it (runs `PRAGMA wal_checkpoint(TRUNCATE)` with the sqlite3 tool).
+- New settings: `sqliteTableViewer.editMaxFileSizeMB` (256), `sqliteTableViewer.backupLocation`, `sqliteTableViewer.enforceForeignKeys`. Larger files still open read-only.
+
+### Import and export
+
 - CSV and TSV import into a new or an existing table: preview of the first 200 rows, delimiter, encoding (UTF-8, Windows-1252, UTF-16), header row, column names, types and mapping. The file is read in 1 MB pieces with a progress bar and Cancel. 1,000,000 rows import and save in about 3 seconds in the tests.
 - "Import CSV into a new SQLite database" on any `.csv` file in the Explorer.
 - Export to SQL INSERT statements, next to CSV and JSON.
-- Table tools: add, rename and drop columns, rename a table, and find and replace in a column. All staged with Undo.
+
+### Viewer and listing
+
 - Grid rows of a table are now always in row key order when no sort is set, so a row number points at the same row for every query.
-- New settings: `sqliteTableViewer.editMaxFileSizeMB` (256), `sqliteTableViewer.backupLocation`, `sqliteTableViewer.enforceForeignKeys`. Larger files still open read-only.
+- Support links: PayPal next to GitHub Sponsors. "More free viewers" lists the XLSX viewer and the Spreadsheet Editor first.
 - The Marketplace name is now "SQLite Editor & Viewer, SQLite3 Database Browser (Edit Cells, CSV Import)". The extension ID, settings and commands stay the same.
 
 ## 0.2.3 (2026-11-08)
@@ -215,7 +247,8 @@
 
 ## 0.1.0 (2026-11-06)
 
-- First release.
+First release.
+
 - Read-only custom editor for .db, .sqlite, .sqlite3, .db3, .s3db, .sl3, .vscdb and .gpkg files, plus a header check for other names.
 - Tables, views, indexes and triggers with row counts. Paged grid with sort, column filters and search, all with bound parameters.
 - Schema tab, a read-only SQL box with a 20-query history, and a cell viewer for JSON, images, float32 vectors and hex.

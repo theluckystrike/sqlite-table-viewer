@@ -76,7 +76,8 @@ A crash at any point leaves the old file or the new one, never half of each. The
 - Quoted fields with commas, doubled quotes and line breaks inside quotes are read correctly.
 - The file is read in 1 MB pieces, so a large file never sits in memory as text. The progress bar shows rows and bytes, and Cancel rolls everything back.
 - A row that breaks a constraint stops the import at its line number and adds nothing.
-- The whole import is one staged change: Undo removes it, Save writes it.
+
+The whole import is one staged change: Undo removes it, Save writes it.
 
 <a href="https://raw.githubusercontent.com/theluckystrike/sqlite-table-viewer/main/images/import-done-dark.png"><img src="https://raw.githubusercontent.com/theluckystrike/sqlite-table-viewer/main/images/import-done-dark.png" alt="orders.db after the import: the orders table with 1,000,000 rows in the grid and one staged change, CREATE TABLE orders and INSERT INTO orders repeated 1,000,000 times." width="100%"></a>
 
@@ -158,7 +159,7 @@ The Schema tab shows columns, keys, foreign keys and the CREATE statements. The 
 
 ## Privacy
 
-No network requests and no telemetry. The only exception is a click you make on a Zovo Pro unlock button: GitHub Sponsors asks VS Code for your GitHub sign-in and sends one request to GitHub, and the buy buttons open a page in your browser. The database is read and edited in a worker thread on your computer. Two local tools may run: `lsof` (macOS and Linux) to see whether another program has the file open before editing and saving, and `sqlite3` only when you click "Checkpoint and reload". The webview runs under a strict Content Security Policy with no remote scripts, and every value from the file is written as plain text, never as HTML.
+No network requests and no telemetry. The only exception is a click you make on a Zovo Pro buy or activate button: GitHub Sponsors asks VS Code for your GitHub sign-in and sends one request to GitHub, and the buy buttons open a page in your browser. The database is read and edited in a worker thread on your computer. Two local tools may run: `lsof` (macOS and Linux) to see whether another program has the file open before editing and saving, and `sqlite3` only when you click "Checkpoint and reload". The webview runs under a strict Content Security Policy with no remote scripts, and every value from the file is written as plain text, never as HTML.
 
 ## Development
 

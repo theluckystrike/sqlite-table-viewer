@@ -183,7 +183,7 @@
       },
       {
         "command": "sqliteTableViewer.unlockWithSponsors",
-        "title": "I already paid: unlock with GitHub Sponsors",
+        "title": "I already paid: activate with GitHub Sponsors",
         "category": "Zovo Pro"
       },
       {
