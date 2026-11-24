@@ -170,26 +170,26 @@ test('Get Zovo Pro (palette) opens the info panel first: nothing at activation, 
   assert.equal(f.global.size, 0, 'no install id until a card click');
 });
 
-test('Pay by card in the panel opens the Worker link tagged <install id>_<surface>_<listing>', async () => {
+test('Pay by card in the panel opens the Worker link tagged <install id>_<surface>_<listing>_<host>', async () => {
   const f = fakeVscode();
   const pro = mk(f);
   await pro.ready;
   await pro.getPro({ surface: 'title' });
   await f.log.panels[0].send({ type: 'card' });
   assert.equal(f.log.opened.length, 1);
-  assert.match(f.log.opened[0], /^https:\/\/license\.zovo\.one\/buy\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_title_hex$/);
+  assert.match(f.log.opened[0], /^https:\/\/license\.zovo\.one\/buy\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_title_hex_vscode$/);
   // a second click elsewhere reveals the same panel, with that click's surface
   await f.log.commands['hexViewer.getPro']([{ scheme: 'file', path: '/w/a.bin' }]);
   assert.equal(f.log.panels.length, 1);
   assert.equal(f.log.panels[0].reveals, 1);
   await f.log.panels[0].send({ type: 'card' });
-  assert.ok(refOfUrl(f.log.opened[1]).endsWith('_menu_hex'));
+  assert.ok(refOfUrl(f.log.opened[1]).endsWith('_menu_hex_vscode'));
   assert.equal(refOfUrl(f.log.opened[0]).slice(0, 36), refOfUrl(f.log.opened[1]).slice(0, 36), 'one install id');
   // every surface that still opens the info tab (CONV2: toolbar and status go straight to the Worker page)
   for (const s of ['ctx', 'pick', 'palette', 'title', 'pill', 'support']) { // CONV3: footer goes straight to the Worker page
     await pro.getPro(s === 'palette' ? undefined : { surface: s });
     await f.log.panels[0].send({ type: 'card' });
-    assert.ok(refOfUrl(f.log.opened.at(-1)).endsWith(`_${s}_hex`), s);
+    assert.ok(refOfUrl(f.log.opened.at(-1)).endsWith(`_${s}_hex_vscode`), s);
   }
   // unknown messages do nothing
   const n = f.log.opened.length;
@@ -215,7 +215,7 @@ test('Other ways: GitHub Sponsors, PayPal, team by card, Enter a key; no single-
   const tp = mk(t);
   await tp.getPro({ surface: 'ctx' });
   await t.log.panels[0].send({ type: 'other' });
-  assert.match(t.log.opened[0], /^https:\/\/license\.zovo\.one\/buy\/zovo-pro-team\?client_reference_id=[0-9a-f-]{36}_ctx_hex$/);
+  assert.match(t.log.opened[0], /^https:\/\/license\.zovo\.one\/buy\/zovo-pro-team\?client_reference_id=[0-9a-f-]{36}_ctx_hex_vscode$/);
   const s = fakeVscode({ pick: 'GitHub Sponsors' });
   const sp = mk(s);
   await sp.getPro('pill');
@@ -237,9 +237,9 @@ test('OFFER: the Pro panel card button goes straight to the Worker link with its
   assert.equal(await pro.requirePro('Checksums of File', { detail: 'x', triesUsed: 3, surface: 'ctx' }), false);
   assert.equal(f.log.panels.length, 0, 'no info tab from the Pro panel');
   assert.equal(f.log.opened.length, 1);
-  assert.ok(refOfUrl(f.log.opened[0]).endsWith('_ctx_hex'));
+  assert.ok(refOfUrl(f.log.opened[0]).endsWith('_ctx_hex_vscode'));
   await pro.requirePro('Checksums of File', { triesUsed: 3 });
-  assert.ok(refOfUrl(f.log.opened[1]).endsWith('_panel_hex'));
+  assert.ok(refOfUrl(f.log.opened[1]).endsWith('_panel_hex_vscode'));
   assert.equal(f.log.panels.length, 0);
 });
 
@@ -248,7 +248,7 @@ test('payByCard command stays direct (no panel) and tagged with the listing; ent
   await mk(f).ready;
   await f.log.commands['hexViewer.payByCard']({ surface: 'pill' });
   assert.equal(f.log.panels.length, 0);
-  assert.ok(refOfUrl(f.log.opened[0]).endsWith('_pill_hex'));
+  assert.ok(refOfUrl(f.log.opened[0]).endsWith('_pill_hex_vscode'));
   assert.ok('hexViewer.enterKey' in f.log.commands);
   f.vscode.env.clipboard = { readText: async () => 'not a key' };
   const r = await f.log.commands['hexViewer.enterKey']();
@@ -265,7 +265,7 @@ test('fallbacks: no listing = CARD2 tag; no webview API or proInfo false = CARD2
   const b = fakeVscode({ webview: false, pick: 'Pay by card, USD 19, no account' });
   await mk(b).getPro('pill');
   assert.deepEqual(b.log.picks[0], IDX.PICK_LABELS);
-  assert.ok(refOfUrl(b.log.opened[0]).endsWith('_pill_hex'));
+  assert.ok(refOfUrl(b.log.opened[0]).endsWith('_pill_hex_vscode'));
   const c = fakeVscode({ pick: undefined });
   await mk(c, { proInfo: false }).getPro('pill');
   assert.equal(c.log.panels.length, 0);
@@ -325,7 +325,7 @@ test('panel language follows vscode.env.language; tool names, lines and the comm
   assert.ok(h.includes('USD 19 une seule fois, tous les visualiseurs Zovo, à vie.'));
   assert.ok(h.includes('Checksums of File'));
   await f.log.panels[0].send({ type: 'card' });
-  assert.ok(refOfUrl(f.log.opened[0]).endsWith('_pill_hex'));
+  assert.ok(refOfUrl(f.log.opened[0]).endsWith('_pill_hex_vscode'));
 });
 
 // ---- CONV2 (15 Nov) and CONV3 (16 Nov) sent the row, the status bar pick and the footer to the Worker /buy page.
@@ -348,8 +348,8 @@ test('CONV8: Get Zovo Pro from the toolbar row and the status bar opens the in-e
   await pro.getPro([{ surface: 'toolbar' }]);
   await pro.getPro({ surface: 'status' });
   assert.equal(f.log.opened.length, 2);
-  assert.match(f.log.opened[0], /^https:\/\/license\.zovo\.one\/pay\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_toolbar_hex$/); // /pay/ links carry no lang (as the panel card button)
-  assert.match(f.log.opened[1], /^https:\/\/license\.zovo\.one\/pay\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_status_hex$/);
+  assert.match(f.log.opened[0], /^https:\/\/license\.zovo\.one\/pay\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_toolbar_hex_vscode$/); // /pay/ links carry no lang (as the panel card button)
+  assert.match(f.log.opened[1], /^https:\/\/license\.zovo\.one\/pay\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_status_hex_vscode$/);
   assert.equal(refOfUrl(f.log.opened[0]).slice(0, 36), refOfUrl(f.log.opened[1]).slice(0, 36), 'one install id');
   assert.ok(f.log.opened.every((u) => !/stripe\.com|\/buy\//.test(u)), 'never a Stripe link or the /buy page from a badge card click');
   // the palette (no argument) and the other surfaces keep the info tab
@@ -392,8 +392,8 @@ test('CONV8: the footer link opens the Pro panel, its links tagged _footer_<list
   assert.equal(await pro.getPro('footer'), false);
   assert.equal(f.log.panels.length, 0, 'no info tab from the footer');
   assert.equal(f.log.opened.length, 2);
-  assert.match(f.log.opened[0], /^https:\/\/license\.zovo\.one\/buy\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_footer_hex&lang=en$/);
-  assert.match(f.log.opened[1], /^https:\/\/license\.zovo\.one\/pay\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_footer_hex$/);
+  assert.match(f.log.opened[0], /^https:\/\/license\.zovo\.one\/buy\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_footer_hex_vscode&lang=en$/);
+  assert.match(f.log.opened[1], /^https:\/\/license\.zovo\.one\/pay\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_footer_hex_vscode$/);
   f.log.modalAnswer = undefined;
   await pro.getPro({ surface: 'title' });
   await f.log.commands['hexViewer.getPro']();
@@ -419,7 +419,7 @@ test('CONV8: { surface: pick, direct: true } (the REACH1 result line) opens the 
   await f.log.commands['hexViewer.getPro']({ surface: 'pick', direct: true });
   assert.equal(f.log.panels.length, 0);
   assert.equal(f.log.opened.length, 1);
-  assert.ok(refOfUrl(f.log.opened[0]).endsWith('_pick_hex'));
+  assert.ok(refOfUrl(f.log.opened[0]).endsWith('_pick_hex_vscode'));
   f.log.modalAnswer = undefined;
   await f.log.commands['hexViewer.getPro']({ surface: 'pick' });
   assert.equal(f.log.panels.length, 1, 'a tool pick row without direct still opens the info tab');
@@ -441,12 +441,12 @@ test('CONV3/CONV6: the Pro panel has "Pay USD 19 by card" first and "See details
   assert.ok(!pro.buttons().includes('Pay by card (USD 19)'));
   assert.equal(await pro.requirePro('Checksums of File', { detail: 'x', surface: 'toolbar' }), false);
   assert.equal(f.log.panels.length, 0);
-  assert.match(f.log.opened[0], /^https:\/\/license\.zovo\.one\/buy\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_toolbar_hex$/);
+  assert.match(f.log.opened[0], /^https:\/\/license\.zovo\.one\/buy\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_toolbar_hex_vscode$/);
   // the old label is still understood (a product that names it)
   const o = fakeVscode();
   o.log.modalAnswer = 'Pay by card (USD 19)';
   await mk(o).requirePro('Checksums of File', { detail: 'x' });
-  assert.ok(refOfUrl(o.log.opened[0]).endsWith('_panel_hex'));
+  assert.ok(refOfUrl(o.log.opened[0]).endsWith('_panel_hex_vscode'));
   // a direct Stripe link keeps "Pay by card (USD 19)": that click goes to Stripe
   const s = mk(fakeVscode(), { cardBuyUrl: 'https://buy.stripe.com/test_eVq3cw2oagsgeklaYZ43S0Q' });
   assert.equal(s.buttons()[0], 'Pay by card (USD 19)');
@@ -467,4 +467,84 @@ test('CONV3: a short panel ({ value }, tools: []) has the value line and no "fre
   assert.doesNotMatch(d, /Other Pro tools/);
   assert.match(d, /^One key turns on Pro in every Zovo extension, for life\. USD 19 once\.\n\nYou tried Checksums of File once for free on a\.bin\./);
   assert.match(d, /Free features stay free\. USD 19 once funds the Pro tools\./);
+});
+
+// ---- Open VSX host telemetry, 4-segment refOf, IDE appName branding, in-editor Not Now ----
+test('hostOf: normalizes known IDE schemes and appNames (Cursor, Windsurf, VSCodium, Trae, Antigravity, VS Code, Kiro, Positron) and sanitizes unknowns', () => {
+  assert.equal(P.hostOf({ uriScheme: 'vscode', appName: 'Visual Studio Code' }), 'vscode');
+  assert.equal(P.hostOf({ uriScheme: 'vscode-insiders', appName: 'Visual Studio Code - Insiders' }), 'vscode-insiders');
+  assert.equal(P.hostOf({ uriScheme: 'vscode-exploration', appName: 'Visual Studio Code - Exploration' }), 'vscode-exploration');
+  assert.equal(P.hostOf({ uriScheme: 'cursor', appName: 'Cursor' }), 'cursor');
+  assert.equal(P.hostOf({ uriScheme: 'windsurf', appName: 'Windsurf' }), 'windsurf');
+  assert.equal(P.hostOf({ uriScheme: 'vscodium', appName: 'VSCodium' }), 'vscodium');
+  assert.equal(P.hostOf({ uriScheme: 'codium', appName: 'VSCodium' }), 'vscodium');
+  assert.equal(P.hostOf({ uriScheme: 'trae', appName: 'Trae' }), 'trae');
+  assert.equal(P.hostOf({ uriScheme: 'antigravity', appName: 'Antigravity' }), 'antigravity');
+  assert.equal(P.hostOf({ uriScheme: 'kiro', appName: 'Kiro' }), 'kiro');
+  assert.equal(P.hostOf({ uriScheme: 'positron', appName: 'Positron' }), 'positron');
+  // appName fallback when uriScheme is missing or generic 'vscode'
+  assert.equal(P.hostOf({ appName: 'Cursor' }), 'cursor');
+  assert.equal(P.hostOf({ uriScheme: 'vscode', appName: 'Windsurf' }), 'windsurf');
+  assert.equal(P.hostOf({ appName: 'VSCodium' }), 'vscodium');
+  assert.equal(P.hostOf({ appName: 'Trae' }), 'trae');
+  assert.equal(P.hostOf({ appName: 'Antigravity' }), 'antigravity');
+  assert.equal(P.hostOf({ appName: 'Visual Studio Code - Insiders' }), 'vscode-insiders');
+  // custom sanitized host matching [a-z][a-z0-9-]{1,23}
+  assert.equal(P.hostOf({ uriScheme: 'my-custom-ide' }), 'my-custom-ide');
+  assert.equal(P.hostOf({ uriScheme: 'My_Custom!IDE' }), 'my-custom-ide');
+  // invalid / missing env falls back to 'vscode'
+  for (const bad of [undefined, null, {}, { uriScheme: '' }, { uriScheme: 'a' }, { uriScheme: '123bad' }, { uriScheme: '!!!' }]) {
+    assert.equal(P.hostOf(bad), 'vscode', JSON.stringify(bad));
+  }
+});
+
+test('refOf: 4-segment <id>_<surface>_<listing>_<host> when host is provided, strictly matching /^[A-Za-z0-9_-]{1,199}$/', () => {
+  assert.equal(P.refOf(ID, 'toolbar', 'hex', 'cursor'), `${ID}_toolbar_hex_cursor`);
+  assert.equal(P.refOf(ID, 'panel', 'pdf', 'windsurf'), `${ID}_panel_pdf_windsurf`);
+  assert.equal(P.refOf(ID, 'footer', 'xlsx', 'vscodium'), `${ID}_footer_xlsx_vscodium`);
+  assert.equal(P.refOf(ID, 'status', 'hex', 'trae'), `${ID}_status_hex_trae`);
+  assert.equal(P.refOf(ID, 'palette', 'hex', 'antigravity'), `${ID}_palette_hex_antigravity`);
+  assert.equal(P.refOf(ID, 'panel', 'hex', 'vscode-insiders'), `${ID}_panel_hex_vscode-insiders`);
+  assert.match(P.refOf(ID, 'toolbar', 'hex', 'antigravity'), /^[A-Za-z0-9_-]{1,199}$/);
+  // invalid host falls back to 3-segment; missing listing falls back to 2-segment
+  assert.equal(P.refOf(ID, 'panel', 'hex', 'bad_host'), `${ID}_panel_hex`);
+  assert.equal(P.refOf(ID, 'panel', 'hex', '123'), `${ID}_panel_hex`);
+  assert.equal(P.refOf(ID, 'panel', '', 'cursor'), `${ID}_panel`);
+  // overlong id falls back safely within 199 chars
+  assert.ok(P.refOf('a'.repeat(185), 'panel', 'hex', 'antigravity').length <= 199);
+});
+
+test('cardTag, trustHint, and panel/modal messages use IDE host & appName for Cursor, Windsurf, VSCodium, Trae, Antigravity', async () => {
+  const ides = [
+    ['cursor', 'Cursor'],
+    ['windsurf', 'Windsurf'],
+    ['vscodium', 'VSCodium'],
+    ['trae', 'Trae'],
+    ['antigravity', 'Antigravity'],
+  ];
+  for (const [scheme, appName] of ides) {
+    const f = fakeVscode();
+    f.vscode.env.uriScheme = scheme;
+    f.vscode.env.appName = appName;
+    f.log.modalAnswer = 'Pay USD 19 by card';
+    const pro = mk(f);
+    await pro.ready;
+    assert.equal(pro.trustHint(), `${appName} will ask to open license.zovo.one, our Stripe checkout. Choose Open.`);
+    assert.equal(IDX.trustHint('https://buy.stripe.com/test_abc', appName), `${appName} will ask to open stripe.com. Choose Open.`);
+    const detail = pro.panelDetail('Checksums of File', { triesUsed: 1 });
+    assert.ok(detail.includes(`${appName} will ask to open license.zovo.one`), `${appName} in panelDetail`);
+    assert.ok(!detail.includes('VS Code'), `no hardcoded VS Code in panelDetail for ${appName}`);
+    await pro.getPro({ surface: 'toolbar' });
+    assert.ok(refOfUrl(f.log.opened[0]).endsWith(`_toolbar_hex_${scheme}`), `${scheme} in cardTag`);
+    // Not now dismisses cleanly in-editor without opening external browser
+    const nn = fakeVscode();
+    nn.vscode.env.uriScheme = scheme;
+    nn.vscode.env.appName = appName;
+    nn.log.modalAnswer = IDX.NOT_NOW_LABEL;
+    const nnp = mk(nn);
+    await nnp.ready;
+    assert.equal(await nnp.requirePro('Checksums of File', { triesUsed: 1 }), false);
+    assert.equal(await nnp.getPro({ surface: 'toolbar' }), false);
+    assert.deepEqual(nn.log.opened, [], `Not now opens no browser in ${appName}`);
+  }
 });

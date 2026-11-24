@@ -463,5 +463,5 @@ test('wiring: README and CHANGELOG name the tool; the free list stays', () => {
   assert.match(readme, /editing cells and rows, Save with a backup/);
   const ch = fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8');
   assert.match(ch, /^## 0\.4\.17[\s\S]*Export as a SQL script/m);
-  assert.equal(pkg.version, '0.4.18'); // REACH2 (was 0.4.17)
+  assert.equal(pkg.version, '0.4.19'); // LANE12 (was 0.4.18)
 });

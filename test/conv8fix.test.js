@@ -135,7 +135,7 @@ test('CONV8FIX kill switch off: no trial button in any panel, the trial cannot s
   // the card button still works, with the panel tag (not trialstart)
   await p.requirePro('Checksums', { triesUsed: 1 });
   assert.equal(f.log.opened.length, 1);
-  assert.match(ref(f.log.opened[0]), /^[0-9a-f-]{36}_panel_hex$/);
+  assert.match(ref(f.log.opened[0]), /^[0-9a-f-]{36}_panel_hex_vscode$/);
   assert.match(f.log.opened[0], /^https:\/\/license\.zovo\.one\/pay\/zovo-pro\?/);
 });
 
@@ -155,7 +155,7 @@ test('CONV8FIX after a card click, no panel offers GitHub Sponsors again (tool, 
   await p.ready;
   await p.getPro({ surface: 'toolbar' });
   assert.equal(f.log.opened.length, 1);
-  assert.match(f.log.opened[0], /\/pay\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_toolbar_hex$/);
+  assert.match(f.log.opened[0], /\/pay\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_toolbar_hex_vscode$/);
   assert.ok(f.global.get(IDX.CARD_CLICK_KEY) && Number.isFinite(f.global.get(IDX.CARD_CLICK_KEY).at));
   await p.requirePro('Checksums', { triesUsed: 1 });
   await p.getPro({ surface: 'status' });
@@ -208,7 +208,7 @@ test('CONV8FIX See details, Sponsors, PayPal, Not now and Escape are not card cl
   const q = mk(g);
   await q.ready;
   await q.requirePro('Checksums', { triesUsed: 1 });
-  assert.match(g.log.opened[0], /^https:\/\/license\.zovo\.one\/buy\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_panel_hex&lang=en$/);
+  assert.match(g.log.opened[0], /^https:\/\/license\.zovo\.one\/buy\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_panel_hex_vscode&lang=en$/);
   assert.equal(g.global.get(IDX.CARD_CLICK_KEY), undefined);
 });
 

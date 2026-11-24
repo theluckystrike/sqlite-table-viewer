@@ -440,5 +440,5 @@ test('wiring: README and CHANGELOG name the tool; the free list still has editin
   assert.match(readme, /The SQL tab in the viewer stays free/);
   const ch = fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8');
   assert.match(ch, /^## 0\.4\.16[\s\S]*Batch edit a column/m);
-  assert.equal(pkg.version, '0.4.18'); // REACH2 (was 0.4.17)
+  assert.equal(pkg.version, '0.4.19'); // LANE12 (was 0.4.18)
 });

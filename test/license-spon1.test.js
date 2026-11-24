@@ -66,7 +66,7 @@ test('SPON1 Sponsors button: the Worker /gh/ link with the panel tag from every 
     await p.ready;
     assert.equal(await p.requirePro('Checksums of File', { detail: 'x', surface }), false);
     assert.equal(f.log.opened.length, 1);
-    assert.match(f.log.opened[0], /^https:\/\/license\.zovo\.one\/gh\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_panel_hex(&lang=[a-z-]+)?$/);
+    assert.match(f.log.opened[0], /^https:\/\/license\.zovo\.one\/gh\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_panel_hex_vscode(&lang=[a-z-]+)?$/);
     assert.equal(p.panelSponsorsUrl(), f.log.opened[0]);
   }
   const t = fakeVscode({ answer: 'Pay with GitHub Sponsors (USD 19 once)' });
@@ -92,10 +92,10 @@ test('SPON1 back from GitHub: the message offers "Unlock with GitHub Sponsors" (
 test('SPON1 card and See details buttons work as before', async () => {
   const c = fakeVscode({ answer: 'Pay USD 19 by card' });
   await mk(c).requirePro('Checksums of File', { detail: 'x', surface: 'toolbar' });
-  assert.match(c.log.opened[0], /^https:\/\/license\.zovo\.one\/pay\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_panel_hex$/);
+  assert.match(c.log.opened[0], /^https:\/\/license\.zovo\.one\/pay\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_panel_hex_vscode$/);
   const d = fakeVscode({ answer: 'See details' });
   await mk(d).requirePro('Checksums of File', { detail: 'x', surface: 'toolbar' });
-  assert.match(d.log.opened[0], /^https:\/\/license\.zovo\.one\/buy\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_toolbar_hex&lang=en$/);
+  assert.match(d.log.opened[0], /^https:\/\/license\.zovo\.one\/buy\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_toolbar_hex_vscode&lang=en$/);
 });
 
 test('SPON1 nothing opens on its own; a direct Stripe link or no card link keeps the old panels', async () => {

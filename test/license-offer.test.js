@@ -266,21 +266,15 @@ test('Pro panel: value line first, the tries of the clicked tool, N of 1 used fo
   assert.equal(fakeVscode().log.info.length, 0);
 });
 
-test('Not now: Pro panel only; opens <card_buy_url>?nn=1&ref=<tag>&lang=<language>; no return message', async () => {
+test('Not now: Pro panel only; dismisses cleanly inside the editor without opening external browser; no return message', async () => {
   const f = fakeVscode({ modal: 'Not now (tell us why)' });
   f.vscode.env.language = 'de';
   const p = mk(f);
   await p.ready;
   assert.equal(await p.requirePro('Checksums', { triesUsed: 3, surface: 'ctx' }), false);
-  assert.equal(f.log.opened.length, 1);
-  const u = new URL(f.log.opened[0]);
-  assert.equal(`${u.origin}${u.pathname}`, CARD);
-  assert.equal(u.searchParams.get('nn'), '1');
-  assert.match(u.searchParams.get('ref'), /^[0-9a-f-]{36}_ctx_hex$/);
-  assert.equal(u.searchParams.get('lang'), 'de');
-  assert.equal(u.searchParams.get('client_reference_id'), null);
-  await p.requirePro('Checksums', { triesUsed: 3 });
-  assert.match(new URL(f.log.opened[1]).searchParams.get('ref'), /_panel_hex$/);
+  assert.deepEqual(f.log.opened, [], 'Not now never opens external browser (?nn=1 removed)');
+  assert.equal(await p.requirePro('Checksums', { triesUsed: 3 }), false);
+  assert.deepEqual(f.log.opened, []);
   assert.equal(f.log.win, undefined, 'Not now arms no back-from-browser message');
   assert.equal(f.log.info.length, 0);
   // not in the buy pick, the info tab or the palette
@@ -292,10 +286,10 @@ test('Not now: Pro panel only; opens <card_buy_url>?nn=1&ref=<tag>&lang=<languag
   await mk(h).getPro('pill');
   assert.ok(!/Not now/.test(h.log.panels[0].webview.html));
   assert.ok(!Object.keys(h.log.commands).some((c) => /notNow/i.test(c)));
-  // test host keeps its host
+  // test host also dismisses cleanly in-editor
   const t = fakeVscode({ modal: 'Not now (tell us why)' });
-  await mk(t, { cardBuyUrl: 'https://license-test.zovo.one/buy/zovo-pro' }).requirePro('Checksums', { triesUsed: 3 });
-  assert.match(t.log.opened[0], /^https:\/\/license-test\.zovo\.one\/buy\/zovo-pro\?nn=1&ref=[0-9a-f-]{36}_panel_hex$/);
+  assert.equal(await mk(t, { cardBuyUrl: 'https://license-test.zovo.one/buy/zovo-pro' }).requirePro('Checksums', { triesUsed: 3 }), false);
+  assert.deepEqual(t.log.opened, []);
 });
 
 test('?lang=: card and team links to the license Worker carry the VS Code language; Stripe links and odd values do not', async () => {
@@ -304,21 +298,21 @@ test('?lang=: card and team links to the license Worker carry the VS Code langua
   const p = mk(f);
   await p.ready;
   await p.requirePro('Checksums', { triesUsed: 3 });
-  assert.match(f.log.opened[0], /^https:\/\/license\.zovo\.one\/buy\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_panel_hex&lang=pt-br$/);
+  assert.match(f.log.opened[0], /^https:\/\/license\.zovo\.one\/buy\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_panel_hex_vscode&lang=pt-br$/);
   assert.equal(f.log.panels.length, 0, 'Pay by card in the Pro panel goes straight to the Worker page');
   await f.log.commands['hexViewer.payByCard']({ surface: 'pill' });
-  assert.ok(f.log.opened[1].endsWith('_pill_hex&lang=pt-br'));
-  assert.ok(refOf(f.log.opened[1]).endsWith('_pill_hex'));
+  assert.ok(f.log.opened[1].endsWith('_pill_hex_vscode&lang=pt-br'));
+  assert.ok(refOf(f.log.opened[1]).endsWith('_pill_hex_vscode'));
   // English is sent too
   const e = fakeVscode();
   e.vscode.env.language = 'en';
   await mk(e).payByCard('footer');
-  assert.ok(e.log.opened[0].endsWith('_footer_hex&lang=en'));
+  assert.ok(e.log.opened[0].endsWith('_footer_hex_vscode&lang=en'));
   // a strange language id is dropped
   const x = fakeVscode();
   x.vscode.env.language = 'en"><b>';
   await mk(x).payByCard('footer');
-  assert.ok(x.log.opened[0].endsWith('_footer_hex'));
+  assert.ok(x.log.opened[0].endsWith('_footer_hex_vscode'));
   // a direct Stripe Payment Link: no lang (Stripe does not know it)
   const s = fakeVscode();
   s.vscode.env.language = 'fr';

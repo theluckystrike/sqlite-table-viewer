@@ -191,7 +191,7 @@ Open a [format request](https://github.com/theluckystrike/sqlite-table-viewer/is
 - [Oracle SQL & SQL Server Query Client (MSSQL, T-SQL, PLSQL, Oracle Database Tool)](https://marketplace.visualstudio.com/items?itemName=zovo.zovo-oracle-sqlserver-client) runs Oracle SQL and T-SQL and browses tables.
 - [Large JSON Viewer, JSON Browser & JSON Tree](https://marketplace.visualstudio.com/items?itemName=zovo.zovo-json-tree-viewer) shows large JSON files as a searchable tree, copies JSONPath and turns arrays of objects into a table.
 
-See [all Zovo extensions on the Marketplace](https://marketplace.visualstudio.com/publishers/zovo).
+See the [extension page on zovo.one](https://vscode.zovo.one/extensions/sqlite-table-viewer/) or [all Zovo extensions on the Marketplace](https://marketplace.visualstudio.com/publishers/zovo).
 
 ## License
 

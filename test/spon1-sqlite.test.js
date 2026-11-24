@@ -35,14 +35,14 @@ const make = (answer) => { const log = { opened: [], modal: [], info: [] }; cons
 test('SPON1: Pro panel order is Sponsors, card, See details; the Sponsors URL has the _panel_sqlite tag', () => {
   const { pro } = make();
   assert.deepStrictEqual(pro.license.buttons().slice(0, 3), ['Pay USD 19 by card', 'Pay with GitHub Sponsors (USD 19 once)', 'See details']);
-  assert.match(pro.license.panelSponsorsUrl(), /^https:\/\/license\.zovo\.one\/gh\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_panel_sqlite(&lang=[a-z-]+)?$/);
+  assert.match(pro.license.panelSponsorsUrl(), /^https:\/\/license\.zovo\.one\/gh\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_panel_sqlite_vscode(&lang=[a-z-]+)?$/);
 });
 
 test('SPON1: a click on each of the first 3 buttons opens one Worker URL with the right route and tag', async () => {
   const want = [
-    ['Pay with GitHub Sponsors (USD 19 once)', /^https:\/\/license\.zovo\.one\/gh\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_panel_sqlite(&lang=[a-z-]+)?$/],
-    ['Pay USD 19 by card', /^https:\/\/license\.zovo\.one\/pay\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_panel_sqlite$/],
-    ['See details', /^https:\/\/license\.zovo\.one\/buy\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_panel_sqlite(&lang=[a-z-]+)?$/],
+    ['Pay with GitHub Sponsors (USD 19 once)', /^https:\/\/license\.zovo\.one\/gh\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_panel_sqlite_vscode(&lang=[a-z-]+)?$/],
+    ['Pay USD 19 by card', /^https:\/\/license\.zovo\.one\/pay\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_panel_sqlite_vscode$/],
+    ['See details', /^https:\/\/license\.zovo\.one\/buy\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_panel_sqlite_vscode(&lang=[a-z-]+)?$/],
   ];
   for (const [label, re] of want) {
     const { pro, log } = make(label);

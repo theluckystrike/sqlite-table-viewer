@@ -79,7 +79,7 @@ test('REACH2 tool panel: the trust line above the open hint and the seller line;
   const t0 = Date.now();
   assert.equal(await p.requirePro('Checksums', { triesUsed: 1 }), false);
   const m = f.log.modal[0];
-  assert.ok(m.detail.endsWith(`${TL}\nVS Code will ask to open license.zovo.one, our Stripe checkout. Choose Open.\n${IDX.SELLER_LINE}`), m.detail);
+  assert.ok(m.detail.endsWith(`${TL}\nVisual Studio Code will ask to open license.zovo.one, our Stripe checkout. Choose Open.\n${IDX.SELLER_LINE}`), m.detail);
   assert.deepEqual(m.buttons.slice(0, 3), [T, CB, SP]);
   const at = f.global.get(IDX.PRO_PANEL_KEY).at;
   assert.ok(at >= t0 && at <= Date.now());

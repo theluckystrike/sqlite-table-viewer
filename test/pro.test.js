@@ -124,7 +124,7 @@ test('showProFeatures=false hides the Pro UI unless licensed; the change applies
 });
 
 test('package.json: Pro commands and license commands follow proVisible; settings; name, id and engine kept', () => {
-  assert.equal(pkg.version, '0.4.18'); // REACH2 (was 0.4.17) // 0.4.16 (PRO7B); 0.4.13 (CONV6); 0.4.12 (BIZ1); 0.4.11 (CONV4); 0.4.10 (CONV2); 0.4.9 (PROVAL3); 0.4.8 (TRIES2); 0.4.7 (OFFERAPPLY); 0.4.6 (CYCLE3); 0.4.5 (CYCLE2A)
+  assert.equal(pkg.version, '0.4.19'); // LANE12 (was 0.4.18)
   assert.equal(pkg.name, 'sqlite-table-viewer');
   assert.equal(pkg.publisher, 'zovo');
   assert.equal(pkg.displayName, 'SQLite Viewer & Editor, SQLite3 Database Browser'); // RANK14 rename, live in 0.4.2

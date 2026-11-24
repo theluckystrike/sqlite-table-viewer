@@ -77,8 +77,8 @@ test('CONV6 card button opens the Worker /pay/zovo-pro link (302 to the USD 19 P
     await p.ready;
     assert.equal(await p.requirePro('Checksums of File', { detail: 'x', surface }), false);
     assert.equal(f.log.opened.length, 1);
-    assert.match(f.log.opened[0], /^https:\/\/license\.zovo\.one\/pay\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_panel_hex$/);
-    assert.ok(refOfUrl(f.log.opened[0]).endsWith('_panel_hex'));
+    assert.match(f.log.opened[0], /^https:\/\/license\.zovo\.one\/pay\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_panel_hex_vscode$/);
+    assert.ok(refOfUrl(f.log.opened[0]).endsWith('_panel_hex_vscode'));
     assert.doesNotMatch(f.log.opened[0], /stripe\.com/);
     assert.equal(p.panelCardUrl(), f.log.opened[0]);
   }
@@ -89,10 +89,10 @@ test('CONV6 "See details" still opens the /buy page as before (surface tag kept)
   const p = mk(f);
   await p.ready;
   await p.requirePro('Checksums of File', { detail: 'x', surface: 'toolbar' });
-  assert.match(f.log.opened[0], /^https:\/\/license\.zovo\.one\/buy\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_toolbar_hex&lang=en$/);
+  assert.match(f.log.opened[0], /^https:\/\/license\.zovo\.one\/buy\/zovo-pro\?client_reference_id=[0-9a-f-]{36}_toolbar_hex_vscode&lang=en$/);
   const g = fakeVscode({ answer: 'See details' });
   await mk(g).requirePro('Checksums of File', { detail: 'x' });
-  assert.ok(refOfUrl(g.log.opened[0]).endsWith('_panel_hex'));
+  assert.ok(refOfUrl(g.log.opened[0]).endsWith('_panel_hex_vscode'));
 });
 
 test('CONV6 nothing opens without a click: no modal, message or URL at creation; the panel only from requirePro', async () => {

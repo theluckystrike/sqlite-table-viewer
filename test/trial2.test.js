@@ -58,7 +58,7 @@ const mk = (f, extra = {}) => IDX.createLicense({
   cardBuyUrl: CARD, listing: 'hex', rails: [stub()], sharedFile: '', returnDelayMs: 0, trial: true, env: { ZOVO_TRIAL_TODAY: '2026-11-20' }, ...extra,
 });
 const day = (d) => ({ ZOVO_TRIAL_TODAY: d });
-const TAG = (tag) => new RegExp(`client_reference_id=[0-9a-f-]{36}_${tag}_hex(&|$)`);
+const TAG = (tag) => new RegExp(`client_reference_id=[0-9a-f-]{36}_${tag}_hex_vscode(&|$)`);
 
 test('TRIAL2 module version, labels, prices unchanged', () => {
   assert.match(IDX.MODULE_VERSION, /^2026-11-2[01]\.(conv8b|reach2)(-conv3)?$/);
@@ -136,18 +136,22 @@ test('TRIAL2 the trial button: the tool runs, all Pro tools work, no try, no not
   assert.equal(p.trial.status().left, 7);
 });
 
-test('TRIAL2 tags: the buy links of the trial panel carry _trialstart_<listing>; the tool does not run', async () => {
-  const cases = [[SP, /^https:\/\/license\.zovo\.one\/gh\/zovo-pro\?/], [CB, /^https:\/\/license\.zovo\.one\/pay\/zovo-pro\?/], [SD, /^https:\/\/license\.zovo\.one\/buy\/zovo-pro\?/], ['Not now (tell us why)', /^https:\/\/license\.zovo\.one\/buy\/zovo-pro\?nn=1&ref=/]];
+test('TRIAL2 tags: the buy links of the trial panel carry _trialstart_<listing>_<host>; Not now dismisses in-editor; the tool does not run', async () => {
+  const cases = [[SP, /^https:\/\/license\.zovo\.one\/gh\/zovo-pro\?/], [CB, /^https:\/\/license\.zovo\.one\/pay\/zovo-pro\?/], [SD, /^https:\/\/license\.zovo\.one\/buy\/zovo-pro\?/]];
   for (const [b, re] of cases) {
     const f = fakeVscode({ answers: [b] });
     const p = mk(f);
     assert.equal(await p.requirePro('Checksums of File', { detail: 'x', surface: 'toolbar' }), false);
     assert.equal(f.log.opened.length, 1, b);
     assert.match(f.log.opened[0], re, b);
-    assert.match(f.log.opened[0], b.startsWith('Not now') ? /ref=[0-9a-f-]{36}_trialstart_hex(&|$)/ : TAG('trialstart'), b);
+    assert.match(f.log.opened[0], TAG('trialstart'), b);
     assert.ok(!/stripe\.com|github\.com/.test(f.log.opened[0]));
     assert.equal(f.global.get(IDX.TRIAL_STATE_KEY), undefined);
   }
+  const nn = fakeVscode({ answers: ['Not now (tell us why)'] });
+  assert.equal(await mk(nn).requirePro('Checksums of File', { detail: 'x', surface: 'toolbar' }), false);
+  assert.deepEqual(nn.log.opened, []);
+  assert.equal(nn.global.get(IDX.TRIAL_STATE_KEY), undefined);
 });
 
 test('TRIAL2 day 6: still on; day 7: back to the free tries, the end panel one time with _trialend_, then the SPON1 panel', async () => {

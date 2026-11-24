@@ -474,12 +474,13 @@ function langParam(language) {
 // The one line under the pick title and at the end of the panel: the site VS Code names in its "open the external
 // website?" prompt. A Stripe Payment Link shows stripe.com; the license Worker shows its own host (it then sends the
 // buyer to Stripe), so the line names that host and says it is the Stripe checkout.
-function trustHint(url) {
+function trustHint(url, appName) {
   let host = '';
   try { host = new URL(url).hostname; } catch (e) { host = ''; }
   if (!host) return '';
-  if (host === 'stripe.com' || host.endsWith('.stripe.com')) return 'VS Code will ask to open stripe.com. Choose Open.';
-  return `VS Code will ask to open ${host}, our Stripe checkout. Choose Open.`;
+  const app = (typeof appName === 'string' && appName.trim()) || 'VS Code';
+  if (host === 'stripe.com' || host.endsWith('.stripe.com')) return `${app} will ask to open stripe.com. Choose Open.`;
+  return `${app} will ask to open ${host}, our Stripe checkout. Choose Open.`;
 }
 // The surface of a click from a command argument: 'footer' or { surface: 'pill' } from product code and webview
 // command links, a vscode.Uri (or [Uri]) from an Explorer or editor menu, nothing from the palette or a keybinding.
@@ -868,6 +869,7 @@ function createLicense(o) {
 
   const open = (url) => vscode.env.openExternal(vscode.Uri.parse(url, true));
   const info = (...a) => vscode.window.showInformationMessage(...a);
+  const appName = () => (vscode && vscode.env && typeof vscode.env.appName === 'string' && vscode.env.appName.trim()) || 'VS Code';
 
   // PROINFO: the info panel before the browser opens. Off without the card rail, with { proInfo: false }, or when the
   // VS Code API has no webview panels (CARD2 pick then).
@@ -876,7 +878,7 @@ function createLicense(o) {
     info: () => (proInfoCfg && typeof proInfoCfg === 'object' ? proInfoCfg : null),
     price: PRICE,
     cardOn: () => !!cardBuyUrl,
-    trust: () => (cardBuyUrl ? trustHint(cardBuyUrl) : ''),
+    trust: () => (cardBuyUrl ? trustHint(cardBuyUrl, appName()) : ''),
     onCard: (surface) => payByCard(surface), // CONV8FIX: payByCard marks the card click
     onOther: (surface) => buyPick(surface, { other: true }),
   });
@@ -906,7 +908,7 @@ function createLicense(o) {
     if (paypalUrl) items.push({ label: PICK_PAYPAL, description: `USD ${PRICE.one}, the key comes by email`, id: 'paypal' });
     if (other && teamBuyUrl()) items.push({ label: PICK_TEAM, description: `${PRICE.seats} seats, by card, the key shows on the next page`, id: 'team' });
     items.push({ label: PICK_KEY, description: 'I already paid', id: 'key' });
-    const pick = await vscode.window.showQuickPick(items, { title: PICK_TITLE, placeHolder: trustHint(cardBuyUrl) });
+    const pick = await vscode.window.showQuickPick(items, { title: PICK_TITLE, placeHolder: trustHint(cardBuyUrl, appName()) });
     if (!pick) return false; // Escape: nothing opens
     if (pick.id === 'card') return payByCard(surface);
     if (pick.id === 'team') { noteCardClick(); await openArmed(cardRef(teamBuyUrl(), surface), 'card'); return false; } // CONV8FIX
@@ -940,18 +942,12 @@ function createLicense(o) {
   };
   const cardTag = (surface) => {
     const id = installId();
-    const ref = proinfo.refOf(id, surface, listing);
+    const ref = proinfo.refOf(id, surface, listing, proinfo.hostOf(vscode && vscode.env));
     return REF_RE.test(ref) ? ref : id;
   };
   function cardRef(url, surface) {
     const sep = url.includes('?') ? '&' : '?';
     return `${url}${sep}client_reference_id=${encodeURIComponent(cardTag(surface))}${langQuery(url)}`;
-  }
-  // OFFER: the Pro panel's Not now link, <card_buy_url>?nn=1&ref=<tag>&lang=<language>. '' without the Worker.
-  function notNowUrl(surface) {
-    if (!WORKER_BUY_RE.test(cardBuyUrl)) return '';
-    const sep = cardBuyUrl.includes('?') ? '&' : '?';
-    return `${cardBuyUrl}${sep}nn=1&ref=${encodeURIComponent(cardTag(surface))}${langQuery(cardBuyUrl)}`;
   }
   // CONV8FIX: payByCard is a card click (no Sponsors button after it). openCard(arg) without the mark is the See details
   // button of the tool panel (the same /buy page).
@@ -1010,7 +1006,7 @@ function createLicense(o) {
     if (isPro()) return;
     if (kind === 'sponsors') {
       const u = LABELS['github-sponsors'];
-      const pick = await info(`Back from GitHub Sponsors? If you paid for the "$${PRICE.one} one time" tier, turn ${label} on now: VS Code asks you to sign in with GitHub.`, u, 'Not yet');
+      const pick = await info(`Back from GitHub Sponsors? If you paid for the "$${PRICE.one} one time" tier, turn ${label} on now: ${appName()} asks you to sign in with GitHub.`, u, 'Not yet');
       if (pick === u) await unlock('github-sponsors');
     } else if (kind === 'paypal') {
       const send = 'Send the transaction ID', key = LABELS['license-key'];
@@ -1075,7 +1071,11 @@ function createLicense(o) {
 
   // "I already paid": the ways to turn Pro on after paying. The old "How to buy" text lives here now.
   async function alreadyPaid() {
-    const desc = (id) => (cardBuyUrl && id === 'license-key' ? 'a key that starts with ZOVO1., from the license page after paying by card, or the PayPal email' : PAID_DESC[id] || '');
+    const desc = (id) => (cardBuyUrl && id === 'license-key'
+      ? 'a key that starts with ZOVO1., from the license page after paying by card, or the PayPal email'
+      : id === 'github-sponsors'
+        ? `you paid on GitHub Sponsors; ${appName()} asks you to sign in with GitHub`
+        : PAID_DESC[id] || '');
     const items = sortedRails().map((r) => ({ label: railLabel(r), description: desc(r.id), id: r.id }));
     if (paypalUrl && keyRequestUrl) items.push({ label: NO_KEY_LABEL, description: 'send the transaction ID; the key comes by email', id: 'paypal-no-key' });
     const title = cardBuyUrl ? `${ENTER_KEY_LABEL}: turn ${label} on` : `${PAID_LABEL}: turn ${label} on`;
@@ -1250,7 +1250,7 @@ function createLicense(o) {
     if (mine.length) parts.push(`${label} also turns on Pro tools in the Zovo extensions you already have: ${namesList(mine)}.`);
     const tail = [];
     if (cardBuyUrl && full) tail.push(trustLine); // REACH2
-    if (cardBuyUrl && trustHint(cardBuyUrl)) tail.push(trustHint(cardBuyUrl)); // CARD2
+    if (cardBuyUrl && trustHint(cardBuyUrl, appName())) tail.push(trustHint(cardBuyUrl, appName())); // CARD2
     if (cardBuyUrl && full) tail.push(SELLER_LINE); // OFFER: last, right above the buttons
     if (tail.length) parts.push(tail.join('\n'));
     return parts.join('\n\n');
@@ -1298,7 +1298,7 @@ function createLicense(o) {
     const mine = zovoTools(vscode, selfId).filter((t) => t.proPrefix).map((t) => t.name);
     if (mine.length) parts.push(`${label} also turns on Pro tools in the Zovo extensions you already have: ${namesList(mine)}.`);
     const tail = [trustLine]; // REACH2
-    if (trustHint(cardBuyUrl)) tail.push(trustHint(cardBuyUrl));
+    if (trustHint(cardBuyUrl, appName())) tail.push(trustHint(cardBuyUrl, appName()));
     tail.push(SELLER_LINE);
     parts.push(tail.join('\n'));
     return parts.join('\n\n');
@@ -1330,7 +1330,7 @@ function createLicense(o) {
     if (pick === PANEL_SPONSORS_LABEL && ghUrlOf(cardBuyUrl)) { await openArmed(cardRef(ghUrlOf(cardBuyUrl), surface), sponsorsRail() ? 'sponsors' : ''); return false; }
     if (pick === SEE_PRO_LABEL) { await openArmed(cardRef(cardBuyUrl, surface), 'card'); return false; }
     if (pick === BUY_LABEL || pick === SPONSORS_BUY_LABEL) { await openPayment(); return false; }
-    if (pick === NOT_NOW_LABEL) { const u = notNowUrl(surface); if (u) await open(u); return false; }
+    if (pick === NOT_NOW_LABEL) return false; // Dismiss cleanly inside the editor (no external ?nn=1 browser open)
     if (pick === ENTER_KEY_LABEL) return !!(await enterKey()).pro && isPro();
     if (pick === PAYPAL_LABEL) return payWithPayPal();
     if (pick === 'Renew page') { await open(renew); return false; }
@@ -1366,9 +1366,8 @@ function createLicense(o) {
     // CONV6 (T2): the direct card button: the Worker /pay/ link (302 to the USD 19 Payment Link), always the panel tag.
     if (pick === PANEL_CARD_LABEL && payUrlOf(cardBuyUrl)) { noteCardClick(); await openArmed(cardRef(payUrlOf(cardBuyUrl), ps), 'card'); return false; }
     if (offer && pick === SEE_PRO_LABEL && WORKER_BUY_RE.test(cardBuyUrl)) { await openArmed(cardRef(cardBuyUrl, ps), 'card'); return false; } // TRIAL2
-    if (offer && pick === NOT_NOW_LABEL) { const u = notNowUrl(ps); if (u) await open(u); return false; } // TRIAL2
+    if (pick === NOT_NOW_LABEL) return false; // Dismiss cleanly inside the editor (no external ?nn=1 browser open)
     if (pick === CARD_LABEL || pick === CARD_BUY_LABEL || pick === SEE_PRO_LABEL) { await openCard(surface ? { surface } : 'panel', pick !== SEE_PRO_LABEL); return false; } // CONV8FIX
-    if (pick === NOT_NOW_LABEL) { const u = notNowUrl(surfaceOf(surface ? { surface } : 'panel', 'panel')); if (u) await open(u); return false; }
     if (pick === ENTER_KEY_LABEL) return !!(await enterKey()).pro && isPro();
     if (pick === PAYPAL_LABEL) return payWithPayPal();
     if (pick === 'Renew page') { await open(renew); return false; }
@@ -1485,7 +1484,7 @@ function createLicense(o) {
     cardBuyUrl,
     listing,
     infoPanel,
-    trustHint: () => (cardBuyUrl ? trustHint(cardBuyUrl) : ''),
+    trustHint: () => (cardBuyUrl ? trustHint(cardBuyUrl, appName()) : ''),
     sharedFile: file,
     refresh: () => Promise.all(rails.map((r) => (typeof r.refresh === 'function' ? r.refresh().catch(() => false) : false))),
     state: () => Object.fromEntries(rails.map((r) => [r.id, typeof r.state === 'function' ? r.state() : null])),

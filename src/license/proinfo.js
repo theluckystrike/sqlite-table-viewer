@@ -19,6 +19,11 @@ const PROINFO_VERSION = '2026-11-13.proinfo'; // unchanged API; OFFER (2026-11-1
 const VIEW_TYPE = 'zovoProInfo';
 const LISTING_RE = /^[a-z0-9]{1,16}$/;
 const REF_RE = /^[A-Za-z0-9_-]{1,199}$/;
+const KNOWN_HOSTS = [
+  'vscode', 'vscode-insiders', 'vscode-exploration',
+  'cursor', 'windsurf', 'vscodium', 'trae', 'antigravity', 'kiro', 'positron',
+];
+const HOST_RE = /^[a-z][a-z0-9-]{1,23}$/;
 const SELLER = 'BeLikeNative';
 const CARD_BUTTON = 'Pay by card';
 const OTHER_BUTTON = 'Other ways (GitHub Sponsors, PayPal)';
@@ -31,10 +36,50 @@ function listingOf(v) {
   return LISTING_RE.test(s) ? s : '';
 }
 
-// <install id>_<surface>_<listing>; falls back to <id>_<surface>, then <id>, when a part would break REF_RE.
-function refOf(id, surface, listing) {
+function sanitizeHost(v) {
+  if (typeof v !== 'string') return '';
+  const s = v.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24).replace(/-+$/, '');
+  return HOST_RE.test(s) ? s : '';
+}
+
+function knownHostFromText(v) {
+  if (typeof v !== 'string') return '';
+  const s = v.trim().toLowerCase();
+  if (!s) return '';
+  if (KNOWN_HOSTS.includes(s)) return s;
+  if (s === 'codium') return 'vscodium';
+  if (s.includes('vscode-insiders') || (s.includes('visual studio code') && s.includes('insiders'))) return 'vscode-insiders';
+  if (s.includes('vscode-exploration') || (s.includes('visual studio code') && s.includes('exploration'))) return 'vscode-exploration';
+  for (const h of ['cursor', 'windsurf', 'vscodium', 'trae', 'antigravity', 'kiro', 'positron']) {
+    if (s.includes(h)) return h;
+  }
+  if (s.includes('codium')) return 'vscodium';
+  if (s.includes('visual studio code') || s === 'vscode') return 'vscode';
+  return '';
+}
+
+// Normalizes vscode.env (uriScheme / appName) to a known IDE scheme or sanitized [a-z][a-z0-9-]{1,23}, fallback 'vscode'.
+function hostOf(env) {
+  if (!env || typeof env !== 'object') return 'vscode';
+  const rawScheme = typeof env.uriScheme === 'string' ? env.uriScheme.trim().toLowerCase() : '';
+  const rawApp = typeof env.appName === 'string' ? env.appName.trim().toLowerCase() : '';
+  if (rawScheme && rawScheme !== 'vscode') {
+    if (KNOWN_HOSTS.includes(rawScheme)) return rawScheme;
+    if (rawScheme === 'codium') return 'vscodium';
+  }
+  const fromApp = knownHostFromText(rawApp);
+  if (fromApp) return fromApp;
+  if (rawScheme === 'vscode') return 'vscode';
+  const fromScheme = knownHostFromText(rawScheme) || sanitizeHost(rawScheme);
+  if (fromScheme) return fromScheme;
+  return sanitizeHost(rawApp) || 'vscode';
+}
+
+// <install id>_<surface>_<listing>_<host> (4th segment when host is provided); falls back to <id>_<surface>_<listing>, <id>_<surface>, then <id>.
+function refOf(id, surface, listing, host) {
   const l = listingOf(listing);
-  const tries = [l ? `${id}_${surface}_${l}` : '', `${id}_${surface}`, String(id)];
+  const h = typeof host === 'string' && HOST_RE.test(host.trim().toLowerCase()) ? host.trim().toLowerCase() : '';
+  const tries = [l && h ? `${id}_${surface}_${l}_${h}` : '', l ? `${id}_${surface}_${l}` : '', `${id}_${surface}`, String(id)];
   for (const t of tries) if (t && REF_RE.test(t)) return t;
   return '';
 }
@@ -297,6 +342,6 @@ function createInfoPanel({ vscode, context, crypto, product, info, proTools, pri
 }
 
 module.exports = {
-  PROINFO_VERSION, VIEW_TYPE, LISTING_RE, SELLER, CARD_BUTTON, OTHER_BUTTON, ENTER_KEY_COMMAND,
-  listingOf, refOf, toolsWithTries, triesText, TRIES_MAX, triesMaxOf, renderHtml, createInfoPanel, localeOf, STRINGS,
+  PROINFO_VERSION, VIEW_TYPE, LISTING_RE, KNOWN_HOSTS, HOST_RE, SELLER, CARD_BUTTON, OTHER_BUTTON, ENTER_KEY_COMMAND,
+  listingOf, hostOf, refOf, toolsWithTries, triesText, TRIES_MAX, triesMaxOf, renderHtml, createInfoPanel, localeOf, STRINGS,
 };
