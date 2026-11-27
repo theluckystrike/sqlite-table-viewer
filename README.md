@@ -193,6 +193,14 @@ Open a [format request](https://github.com/theluckystrike/sqlite-table-viewer/is
 
 See the [extension page on zovo.one](https://vscode.zovo.one/extensions/sqlite-table-viewer/) or [all Zovo extensions on the Marketplace](https://marketplace.visualstudio.com/publishers/zovo).
 
+### More Zovo viewers on Open VSX
+
+- [Table Viewer (XLSX, CSV & Parquet)](https://open-vsx.org/extension/zovo/table-viewer-vscode): open Excel, CSV, TSV and Parquet files as sortable tables.
+- [DOCX Viewer & Word Viewer](https://open-vsx.org/extension/zovo/docx-viewer-vscode): open .docx, .odt and .doc files in dark mode with search, outline and redline compare.
+- [JSON Tree Viewer](https://open-vsx.org/extension/zovo/zovo-json-tree-viewer): browse large JSON files as a searchable tree, copy JSONPath and view arrays as tables.
+
+Browse all Zovo extensions for Cursor, Windsurf and VSCodium at [vscode.zovo.one/open-vsx](https://vscode.zovo.one/open-vsx/).
+
 ## License
 
 MIT. sql.js is MIT and SQLite is public domain. See [THIRD-PARTY-NOTICES.txt](https://github.com/theluckystrike/sqlite-table-viewer/blob/HEAD/THIRD-PARTY-NOTICES.txt).

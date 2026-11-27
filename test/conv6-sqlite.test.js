@@ -38,9 +38,9 @@ function fakeContext() {
   };
 }
 
-test('CONV6: the module is 2026-11-21.reach2 and the package version is 0.4.19', () => {
+test('CONV6: the module is 2026-11-21.reach2 and the package version is 0.4.21', () => {
   assert.strictEqual(lic.MODULE_VERSION, '2026-11-21.reach2');
-  assert.strictEqual(require(path.join(root, 'package.json')).version, '0.4.19'); // LANE12 (was 0.4.18)
+  assert.strictEqual(require(path.join(root, 'package.json')).version, '0.4.21'); // LANE12 (was 0.4.18)
 });
 
 test('CONV6: the viewer counts each opened file (noteOpen in resolveCustomEditor), with no UI', () => {

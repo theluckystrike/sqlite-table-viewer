@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.21 (2026-11-27)
+
+- Changed: each Pro tool in the in-editor Zovo Pro tools picker now shows a short summary of what it exports, edits or compares before you run it.
+- Added: Open VSX links for related Zovo viewers and the Open VSX catalog in the README.
+- No price change. Free features stay free. Nothing shows when a file opens.
+
+## 0.4.20 (2026-11-26)
+
+- Open VSX host telemetry (`hostOf` 4-segment `client_reference_id`), dynamic host `appName`, and in-editor Not Now dismissal (license module `2026-11-21.reach2`).
+- Added `vscode.zovo.one` extension page link in README.
+- Removed legacy Sponsors tier copy from `src/license/sponsors.js`; no price change.
+
 ## 0.4.19 (2026-11-24)
 
 - Changed: the Zovo Pro checkout tag now names the editor host (for example VS Code, Cursor, Windsurf or VSCodium) and shows the current editor name in prompts.
